@@ -1,0 +1,1782 @@
+import * as THREE from 'three';
+
+/**
+ * 远方覆雪群山 + 4K 高清自动烟花燃放引擎：
+ * - 远景环绕群山山脊（无点击交互，纯净冬夜雪山）
+ * - 支持在控制台自由切换烟花种类与燃放频率，自动升空并绽放
+ * - 包含三大系列共 16 款高清烟花：
+ *   1) 萌系高清造型：Hello Kitty、库洛米、玉桂狗、美乐蒂
+ *   2) 中国浏阳名品：蓝色凤凰、天空之门蓝色流星雨、生命之树、七彩祥云
+ *   3) 日韩美及世界满屏巨幕：日本四尺玉、日本鸿巢鳳凰乱舞、日本长冈黄金凤凰瀑布、
+ *      韩国首尔汉江世界烟花金瀑、美国纽约梅西独立日狂潮、悉尼彩虹巨幕、迪拜满天星、巴黎巨幕爱心
+ */
+
+export const FIREWORK_CATALOG = [
+  // 一、萌系高清造型烟花
+  {
+    id: 'kitty',
+    category: 'cute',
+    icon: '🎀',
+    shortName: 'Kitty猫',
+    name: 'Hello Kitty · 粉金蝴蝶结萌猫',
+    style: 'shape_kitty',
+    colors: [0xffffff, 0xff2e68, 0xff9ec8, 0xffe46b],
+  },
+  {
+    id: 'kuromi',
+    category: 'cute',
+    icon: '😈',
+    shortName: '库洛米',
+    name: '库洛米 · 魅紫恶魔帽星光',
+    style: 'shape_kuromi',
+    colors: [0xb44cff, 0xff3d9a, 0xffffff, 0xe0a6ff],
+  },
+  {
+    id: 'cinnamoroll',
+    category: 'cute',
+    icon: '☁️',
+    shortName: '玉桂狗',
+    name: '玉桂狗 · 蓝白长耳云朵',
+    style: 'shape_cinnamoroll',
+    colors: [0xffffff, 0x62d2ff, 0xff99cc, 0xd8f4ff],
+  },
+  {
+    id: 'melody',
+    category: 'cute',
+    icon: '🐰',
+    shortName: '美乐蒂',
+    name: '美乐蒂 · 草莓兔耳头巾',
+    style: 'shape_melody',
+    colors: [0xff68a8, 0xffffff, 0xffe26a, 0xffb6d6],
+  },
+
+  // 二、中国浏阳著名烟花
+  {
+    id: 'liuyang_blue_phoenix',
+    category: 'china',
+    icon: '🦚',
+    shortName: '蓝色凤凰',
+    name: '中国浏阳 · 蓝色凤凰破空展翅',
+    style: 'liuyang_blue_phoenix',
+    colors: [0x2ec8ff, 0x72f2ff, 0x5c6cff, 0xdcf8ff],
+  },
+  {
+    id: 'liuyang_blue_meteor',
+    category: 'china',
+    icon: '🌠',
+    shortName: '蓝色流星雨',
+    name: '中国浏阳 · 天空之门蓝色流星雨',
+    style: 'liuyang_blue_meteor',
+    colors: [0x38c8ff, 0x9cf0ff, 0xffffff, 0x5a78ff],
+  },
+  {
+    id: 'liuyang_life_tree',
+    category: 'china',
+    icon: '🌳',
+    shortName: '生命之树',
+    name: '中国浏阳 · 生命之树鎏金华冠',
+    style: 'liuyang_life_tree',
+    colors: [0xffcf54, 0x4ef09c, 0x66e6ff, 0xfff5c4],
+  },
+  {
+    id: 'liuyang_sky',
+    category: 'china',
+    icon: '🌈',
+    shortName: '七彩祥云',
+    name: '中国浏阳 · 七彩祥云满屏盛放',
+    style: 'mega_liuyang',
+    colors: [0xff4b8b, 0xffb845, 0x56f0a5, 0x4bc8ff, 0xc36eff],
+  },
+
+  // 三、日韩美及世界满屏 / 超大范围著名烟花
+  {
+    id: 'japan_yonshakudama',
+    category: 'world',
+    icon: '🌕',
+    shortName: '日本四尺玉',
+    name: '日本片贝/鸿巢 · 世界之最四尺玉（800米巨花）',
+    style: 'mega_yonshakudama',
+    colors: [0xffe066, 0xff4c78, 0x46e0ff, 0xb870ff, 0xffffff],
+  },
+  {
+    id: 'japan_phoenix_dance',
+    category: 'world',
+    icon: '🔥',
+    shortName: '日本鳳凰乱舞',
+    name: '日本鸿巢 · 鳳凰乱舞终极星雷齐射',
+    style: 'mega_phoenix_dance',
+    colors: [0xffaa2b, 0xff3b5c, 0xffe98a, 0xd068ff, 0x42e0ff],
+  },
+  {
+    id: 'nagaoka_phoenix',
+    category: 'world',
+    icon: '✨',
+    shortName: '长冈满屏凤凰',
+    name: '日本长冈 · 黄金凤凰满屏瀑布',
+    style: 'mega_phoenix',
+    colors: [0xffd86b, 0xff9d2e, 0xfff5cc, 0xff5a36],
+  },
+  {
+    id: 'korea_seoul_han',
+    category: 'world',
+    icon: '🇰🇷',
+    shortName: '首尔汉江金瀑',
+    name: '韩国首尔 · 汉江世界烟花节黄金银河瀑',
+    style: 'mega_seoul',
+    colors: [0xffd254, 0xff70b8, 0x8c78ff, 0xfff6d2],
+  },
+  {
+    id: 'usa_macys_july4',
+    category: 'world',
+    icon: '🇺🇸',
+    shortName: '美国梅西独立日',
+    name: '美国纽约 · 梅西独立日红白蓝满屏齐射',
+    style: 'mega_macys',
+    colors: [0xff2e4c, 0xffffff, 0x2c82ff, 0xffd86b],
+  },
+  {
+    id: 'sydney_mega',
+    category: 'world',
+    icon: '🇦🇺',
+    shortName: '悉尼满屏彩虹',
+    name: '悉尼海港跨年 · 满屏彩虹巨幕',
+    style: 'mega_sydney',
+    colors: [0xff3b68, 0x38e8ff, 0xffe048, 0xb86bff, 0x3eff96],
+  },
+  {
+    id: 'dubai_mega',
+    category: 'world',
+    icon: '👑',
+    shortName: '迪拜满天星',
+    name: '迪拜哈利法塔 · 皇家金棕榈满天星',
+    style: 'mega_dubai',
+    colors: [0xffcf45, 0xfff6c4, 0xff8c2b, 0x7ce6ff],
+  },
+  {
+    id: 'paris_heart',
+    category: 'world',
+    icon: '💖',
+    shortName: '巴黎巨幕爱心',
+    name: '巴黎埃菲尔 · 巨幕玫瑰爱心星雨',
+    style: 'mega_heart',
+    colors: [0xff4a8d, 0xff9ec8, 0xfff6ec, 0xffd27a],
+  },
+];
+
+export const FIREWORK_FREQUENCIES = [
+  { id: 'off',    label: '关闭',     min: 999999, max: 999999 },
+  { id: 'slow',   label: '悠闲',     min: 7.5,    max: 10.0 },
+  { id: 'medium', label: '浪漫',     min: 4.0,    max: 5.8 },
+  { id: 'fast',   label: '热闹',     min: 2.2,    max: 3.3 },
+  { id: 'party',  label: '跨年狂欢', min: 1.25,   max: 1.9 },
+];
+
+/** 离屏高清 Canvas 矢量采样器（支持自定义分辨率 S 以绘制超高精细造型礼花） */
+function sampleCanvasPattern(drawFn, step = 3, S = 220) {
+  const canvas = document.createElement('canvas');
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  drawFn(ctx, S);
+
+  const img = ctx.getImageData(0, 0, S, S).data;
+  const pts = [];
+  for (let y = 2; y < S - 2; y += step) {
+    for (let x = 2; x < S - 2; x += step) {
+      const idx = (y * S + x) * 4;
+      const a = img[idx + 3];
+      if (a > 90) {
+        const nx = (x / S - 0.5) * 2.0;
+        const ny = -(y / S - 0.5) * 2.0;
+        pts.push({
+          x: nx + (Math.random() - 0.5) * 0.01,
+          y: ny + (Math.random() - 0.5) * 0.01,
+          r: img[idx] / 255,
+          g: img[idx + 1] / 255,
+          b: img[idx + 2] / 255,
+          alpha: a / 255,
+        });
+      }
+    }
+  }
+  return pts;
+}
+
+/** 预生成全部高清矢量造型烟花点阵模板（4 款萌系 + 浏阳蓝色凤凰 + 生命之树） */
+function buildShapeTemplates() {
+  const templates = {};
+
+  // 1. Hello Kitty
+  templates.shape_kitty = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(c - 58, c - 12);
+    ctx.quadraticCurveTo(c - 64, c - 64, c - 44, c - 74);
+    ctx.quadraticCurveTo(c - 26, c - 62, c - 18, c - 44);
+    ctx.quadraticCurveTo(c, c - 50, c + 18, c - 44);
+    ctx.quadraticCurveTo(c + 26, c - 62, c + 44, c - 74);
+    ctx.quadraticCurveTo(c + 64, c - 64, c + 58, c - 12);
+    ctx.bezierCurveTo(c + 78, c + 24, c + 56, c + 64, c, c + 64);
+    ctx.bezierCurveTo(c - 56, c + 64, c - 78, c + 24, c - 58, c - 12);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(c + 40, c - 50);
+    ctx.rotate(0.45);
+    ctx.fillStyle = '#ff1e56';
+    ctx.beginPath();
+    ctx.ellipse(-18, 0, 16, 11.5, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(18, 0, 16, 11.5, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff5e8c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#4cc8ff';
+    ctx.beginPath();
+    ctx.ellipse(c - 28, c + 10, 5.4, 8.0, 0, 0, Math.PI * 2);
+    ctx.ellipse(c + 28, c + 10, 5.4, 8.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd93d';
+    ctx.beginPath();
+    ctx.ellipse(c, c + 23, 8.5, 5.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff6aa8';
+    ctx.beginPath();
+    ctx.ellipse(c - 44, c + 24, 6.8, 4.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(c + 44, c + 24, 6.8, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffd8ea';
+    ctx.lineWidth = 3.8;
+    const whiskers = [
+      [c - 60, c + 4, c - 94, c - 6],
+      [c - 62, c + 18, c - 98, c + 18],
+      [c - 58, c + 32, c - 92, c + 42],
+      [c + 60, c + 4, c + 94, c - 6],
+      [c + 62, c + 18, c + 98, c + 18],
+      [c + 58, c + 32, c + 92, c + 42],
+    ];
+    for (const [x1, y1, x2, y2] of whiskers) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+  }, 3);
+
+  // 2. 库洛米 Kuromi
+  templates.shape_kuromi = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#aa3dff';
+    ctx.lineWidth = 5.2;
+    ctx.beginPath();
+    ctx.moveTo(c - 52, c + 14);
+    ctx.quadraticCurveTo(c - 64, c - 24, c - 78, c - 76);
+    ctx.quadraticCurveTo(c - 42, c - 54, c - 24, c - 36);
+    ctx.quadraticCurveTo(c, c - 48, c + 24, c - 36);
+    ctx.quadraticCurveTo(c + 42, c - 54, c + 78, c - 76);
+    ctx.quadraticCurveTo(c + 64, c - 24, c + 52, c + 14);
+    ctx.bezierCurveTo(c + 56, c + 52, c + 34, c + 68, c, c + 68);
+    ctx.bezierCurveTo(c - 34, c + 68, c - 56, c + 52, c - 52, c + 14);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#cf78ff';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(c - 38, c + 66);
+    ctx.lineTo(c - 20, c + 84);
+    ctx.lineTo(c, c + 70);
+    ctx.lineTo(c + 20, c + 84);
+    ctx.lineTo(c + 38, c + 66);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff288a';
+    ctx.beginPath();
+    ctx.arc(c - 80, c - 78, 11.5, 0, Math.PI * 2);
+    ctx.arc(c + 80, c - 78, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff2e90';
+    ctx.beginPath();
+    ctx.arc(c, c - 20, 12.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(c - 7, c - 11, 14, 7);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(c - 4.5, c - 20, 2.5, 0, Math.PI * 2);
+    ctx.arc(c + 4.5, c - 20, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.ellipse(c, c + 28, 40, 30, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff72d2';
+    ctx.beginPath();
+    ctx.ellipse(c - 19, c + 24, 5.2, 7.2, 0.14, 0, Math.PI * 2);
+    ctx.ellipse(c + 19, c + 24, 5.2, 7.2, -0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff409a';
+    ctx.beginPath();
+    ctx.ellipse(c, c + 35, 4.8, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffc6ec';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(c, c + 41, 9.5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }, 3);
+
+  // 3. 玉桂狗 Cinnamoroll
+  templates.shape_cinnamoroll = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#58ccff';
+    ctx.lineWidth = 4.8;
+    ctx.beginPath();
+    ctx.ellipse(c - 64, c + 6, 34, 16, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(c + 64, c + 6, 34, 16, 0.25, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.8;
+    ctx.beginPath();
+    ctx.ellipse(c, c + 6, 44, 34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#30beff';
+    ctx.beginPath();
+    ctx.ellipse(c - 20, c + 4, 5.2, 7.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(c + 20, c + 4, 5.2, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff72b6';
+    ctx.beginPath();
+    ctx.ellipse(c - 31, c + 16, 7.2, 4.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(c + 31, c + 16, 7.2, 4.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#9be0ff';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.arc(c - 5, c + 14, 5.0, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.arc(c + 5, c + 14, 5.0, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+  }, 3);
+
+  // 4. 美乐蒂 My Melody
+  templates.shape_melody = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#ff4894';
+    ctx.lineWidth = 5.0;
+    ctx.beginPath();
+    ctx.ellipse(c - 26, c - 48, 14, 36, -0.14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(c + 14, c - 34);
+    ctx.quadraticCurveTo(c + 34, c - 76, c + 56, c - 44);
+    ctx.quadraticCurveTo(c + 70, c - 18, c + 52, c + 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(c, c + 14, 52, Math.PI * 0.92, Math.PI * 0.08, false);
+    ctx.quadraticCurveTo(c, c + 76, c - 50, c + 28);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe04a';
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(c + 34 + Math.cos(a) * 8.0, c - 18 + Math.sin(a) * 8.0, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(c + 34, c - 18, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.ellipse(c, c + 24, 36, 28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff88cc';
+    ctx.beginPath();
+    ctx.ellipse(c - 16, c + 22, 4.8, 6.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(c + 16, c + 22, 4.8, 6.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd94a';
+    ctx.beginPath();
+    ctx.ellipse(c, c + 30, 4.8, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }, 3);
+
+  // 5. 中国浏阳 · 蓝色凤凰展翅（320px 超高分辨率造型礼花弹：炸开即现震撼展翅蓝凤轮廓！）
+  templates.liuyang_blue_phoenix = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 高昂优雅 S 形凤颈、凤首、尖喙与三缕飘逸凤冠
+    ctx.strokeStyle = '#e8fcff';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(c + 12, c - 98);                       // 尖喙
+    ctx.quadraticCurveTo(c - 2, c - 102, c - 8, c - 88); // 凤首
+    ctx.bezierCurveTo(c - 16, c - 64, c + 12, c - 44, c, c - 12); // S 颈
+    ctx.bezierCurveTo(c - 10, c + 14, c + 6, c + 34, c, c + 52);  // 修长凤身
+    ctx.stroke();
+
+    // 凤胸亮银冰蓝高光羽心
+    ctx.fillStyle = '#c8f8ff';
+    ctx.beginPath();
+    ctx.ellipse(c, c - 12, 11, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 三缕流光冰蓝凤冠羽翎（向左上方舒展飘扬）
+    ctx.strokeStyle = '#5eeeff';
+    ctx.lineWidth = 3.4;
+    [
+      [c - 6, c - 94, c - 26, c - 116, c - 44, c - 126],
+      [c - 4, c - 96, c - 12, c - 122, c - 18, c - 138],
+      [c,     c - 95, c + 12, c - 118, c + 24, c - 130],
+    ].forEach(([x0, y0, cx1, cy1, x1, y1]) => {
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx1, cy1, x1, y1);
+      ctx.stroke();
+    });
+
+    // 左右宽阔展翅多层凤凰飞羽（每侧 6 根优雅舒展主羽+次羽，冰白->电光青->克莱因蓝->靛蓝渐变！）
+    const featherSpecs = [
+      { y0: -26, cx1: 42, cy1: -98,  cx2: 108, cy2: -102, x1: 146, y1: -56, col: '#b8f6ff', w: 5.2 },
+      { y0: -18, cx1: 48, cy1: -80,  cx2: 112, cy2: -76,  x1: 144, y1: -22, col: '#4ae4ff', w: 4.8 },
+      { y0: -10, cx1: 46, cy1: -56,  cx2: 102, cy2: -46,  x1: 132, y1: 10,  col: '#1cb8ff', w: 4.5 },
+      { y0: -2,  cx1: 40, cy1: -34,  cx2: 88,  cy2: -18,  x1: 112, y1: 34,  col: '#0084ff', w: 4.2 },
+      { y0: 6,   cx1: 32, cy1: -14,  cx2: 70,  cy2: 6,    x1: 88,  y1: 50,  col: '#3b62ff', w: 3.8 },
+      { y0: 14,  cx1: 24, cy1: 4,    cx2: 52,  cy2: 24,   x1: 64,  y1: 60,  col: '#6a78ff', w: 3.4 },
+    ];
+    [-1, 1].forEach((dir) => {
+      featherSpecs.forEach((f) => {
+        ctx.strokeStyle = f.col;
+        ctx.lineWidth = f.w;
+        ctx.beginPath();
+        ctx.moveTo(c + dir * 8, c + f.y0);
+        ctx.bezierCurveTo(
+          c + dir * f.cx1, c + f.cy1,
+          c + dir * f.cx2, c + f.cy2,
+          c + dir * f.x1,  c + f.y1
+        );
+        ctx.stroke();
+
+        // 羽尖晶莹星芒光点
+        ctx.fillStyle = '#e0fbff';
+        ctx.beginPath();
+        ctx.arc(c + dir * f.x1, c + f.y1, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    // 五道修长 S 形飘逸蓝凤尾羽 + 尾端发光孔雀眼斑明珠
+    const tailSpecs = [
+      { dx: -58, len: 132, col: '#28c6ff' },
+      { dx: -28, len: 144, col: '#58e8ff' },
+      { dx: 0,   len: 150, col: '#b8f6ff' },
+      { dx: 28,  len: 144, col: '#58e8ff' },
+      { dx: 58,  len: 132, col: '#3d6eff' },
+    ];
+    tailSpecs.forEach((ts) => {
+      ctx.strokeStyle = ts.col;
+      ctx.lineWidth = 4.0;
+      ctx.beginPath();
+      ctx.moveTo(c, c + 44);
+      ctx.bezierCurveTo(
+        c + ts.dx * 0.35, c + 84,
+        c + ts.dx * 1.15, c + 108,
+        c + ts.dx * 0.95, c + ts.len
+      );
+      ctx.stroke();
+      ctx.fillStyle = '#e6fcff';
+      ctx.beginPath();
+      ctx.arc(c + ts.dx * 0.95, c + ts.len, 5.0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }, 4, 320);
+
+  // 6. 中国浏阳 · 生命之树（参天金色树干 + 繁茂翡翠鎏金树冠）
+  templates.liuyang_life_tree = sampleCanvasPattern((ctx, S) => {
+    const c = S * 0.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 金色主干与盘根
+    ctx.strokeStyle = '#ffd258';
+    ctx.lineWidth = 6.2;
+    ctx.beginPath();
+    ctx.moveTo(c - 28, c + 88);
+    ctx.quadraticCurveTo(c - 8, c + 66, c - 6, c + 12);
+    ctx.moveTo(c + 28, c + 88);
+    ctx.quadraticCurveTo(c + 8, c + 66, c + 6, c + 12);
+    ctx.moveTo(c, c + 84);
+    ctx.lineTo(c, c - 14);
+    ctx.stroke();
+
+    // 树冠放射鎏金枝干
+    ctx.strokeStyle = '#ffdf78';
+    ctx.lineWidth = 3.6;
+    const branches = [
+      [-58, -42], [-34, -68], [0, -78], [34, -68], [58, -42], [-72, -12], [72, -12],
+    ];
+    branches.forEach(([bx, by]) => {
+      ctx.beginPath();
+      ctx.moveTo(c, c + 4);
+      ctx.quadraticCurveTo(c + bx * 0.5, c + by * 0.4, c + bx, c + by);
+      ctx.stroke();
+    });
+
+    // 繁茂翡翠绿+冰蓝+金光生命叶冠轮廓
+    const crownNodes = [
+      [0, -76, 22, '#52f59e'],
+      [-40, -60, 22, '#4ee0ff'],
+      [40, -60, 22, '#52f59e'],
+      [-68, -26, 20, '#ffdf66'],
+      [68, -26, 20, '#4ee0ff'],
+      [-28, -32, 18, '#9cff88'],
+      [28, -32, 18, '#ffd45e'],
+    ];
+    crownNodes.forEach(([cx, cy, r, col]) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(c + cx, c + cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }, 3);
+
+  return templates;
+}
+
+export function buildMountainFireworks(scene, sharedUniforms) {
+  const root = new THREE.Group();
+
+  // 1. 远方层叠雪山群（纯净远景雪山，无点击图标）
+  const mountainMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uGlobalWarmth: sharedUniforms.uGlobalWarmth,
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uGlobalWarmth;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 moonDir = normalize(vec3(0.45, 0.72, 0.52));
+        float ndl = clamp(dot(N, moonDir) * 0.5 + 0.5, 0.0, 1.0);
+
+        vec3 rockCol = mix(vec3(0.012, 0.022, 0.056), vec3(0.042, 0.068, 0.135), ndl);
+        float snowLine = smoothstep(4.2, 9.5, vWorldPos.y) * smoothstep(0.18, 0.65, N.y);
+        vec3 snowCol = mix(vec3(0.14, 0.22, 0.38), vec3(0.42, 0.52, 0.72), ndl);
+        vec3 col = mix(rockCol, snowCol, snowLine * 0.92);
+
+        vec3 fogCol = mix(vec3(0.024, 0.036, 0.082), vec3(0.082, 0.052, 0.066), uGlobalWarmth);
+        float baseFog = 1.0 - smoothstep(0.5, 7.5, vWorldPos.y);
+        col = mix(col, fogCol, baseFog * 0.68);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+
+  const peakSpecs = [
+    { x: -24, z: -42, r: 19, h: 14.5, seed: 1.2 },
+    { x: -8,  z: -48, r: 22, h: 17.0, seed: 2.7 },
+    { x: 10,  z: -47, r: 21, h: 16.2, seed: 4.1 },
+    { x: 26,  z: -40, r: 18, h: 13.8, seed: 5.5 },
+    { x: -38, z: -26, r: 17, h: 12.2, seed: 6.8 },
+    { x: 38,  z: -24, r: 17, h: 12.5, seed: 8.2 },
+  ];
+
+  const launchAnchors = [];
+  for (const spec of peakSpecs) {
+    const geo = new THREE.ConeGeometry(spec.r, spec.h, 24, 8);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const hFrac = (y + spec.h * 0.5) / spec.h;
+      const ang = Math.atan2(z, x);
+      const ridge = 1.0 + Math.sin(ang * 5.0 + spec.seed) * 0.16 * (1.0 - hFrac * 0.4)
+                        + Math.cos(ang * 3.0 - spec.seed) * 0.14 * (1.0 - hFrac * 0.5);
+      x *= ridge;
+      z *= ridge;
+      y += Math.sin(ang * 4.0 + hFrac * 6.0 + spec.seed) * 0.55 * (1.0 - Math.abs(hFrac - 0.5) * 1.6);
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mountainMat);
+    mesh.position.set(spec.x, spec.h * 0.44, spec.z);
+    root.add(mesh);
+    launchAnchors.push(new THREE.Vector3(spec.x, spec.h * 0.72, spec.z + 3.0));
+  }
+
+  const shapeTemplates = buildShapeTemplates();
+
+  // 2. 写实 4K 烟花粒子池 + 3段弯曲抛物线流光丝尾迹（15000 粒子 + 45000 弯曲拖尾光丝，还原真实夜空烟花！）
+  const MAX_PARTICLES = 15000;
+  const TRAIL_SEGS = 3; // 每颗星点 3 段真实重力弯曲抛物线拖尾
+  const pPos = new Float32Array(MAX_PARTICLES * 3);
+  const pVel = new Float32Array(MAX_PARTICLES * 3);
+  const pCol = new Float32Array(MAX_PARTICLES * 3);
+  const pColEnd = new Float32Array(MAX_PARTICLES * 3); // 真实变色礼花末段色彩
+  const pLife = new Float32Array(MAX_PARTICLES);
+  const pMaxLife = new Float32Array(MAX_PARTICLES);
+  const pSize = new Float32Array(MAX_PARTICLES);
+  const pDrag = new Float32Array(MAX_PARTICLES);
+  const pGrav = new Float32Array(MAX_PARTICLES);
+  const pStrobe = new Float32Array(MAX_PARTICLES);
+  const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠垂丝金瀑
+  let pCursor = 0;
+
+  const fwGeo = new THREE.BufferGeometry();
+  fwGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  fwGeo.setAttribute('aColor', new THREE.BufferAttribute(pCol, 3));
+  fwGeo.setAttribute('aColorEnd', new THREE.BufferAttribute(pColEnd, 3));
+  fwGeo.setAttribute('aLife', new THREE.BufferAttribute(pLife, 1));
+  fwGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+  fwGeo.setAttribute('aStrobe', new THREE.BufferAttribute(pStrobe, 1));
+  fwGeo.setAttribute('aKind', new THREE.BufferAttribute(pKind, 1));
+
+  // 真实高温金属烟花药丸着色器（针尖炽白烧蚀核 + 饱和火焰色环 + 透镜衍射星芒 + 末段锦冠钛粉频闪）
+  const fwMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 3) },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aColor;
+      attribute vec3 aColorEnd;
+      attribute float aLife;
+      attribute float aSize;
+      attribute float aStrobe;
+      attribute float aKind;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vKind;
+      varying float vLife;
+      void main() {
+        float ageFrac = 1.0 - aLife;
+        // 真实变色礼花：燃烧中段平滑过渡到第二层化学焰色
+        vColor = mix(aColor, aColorEnd, smoothstep(0.28, 0.86, ageFrac));
+        vKind = aKind;
+        vLife = aLife;
+
+        // 末段钛粉噼啪频闪（真实日本锦冠/冠菊质感）
+        float lateCrackle = aKind > 1.5 && aLife < 0.42
+          ? (0.28 + 0.72 * pow(0.5 + 0.5 * sin(uTime * 48.0 + position.x * 9.0 + position.z * 7.0), 3.0))
+          : 1.0;
+        float tw = aStrobe > 0.5
+          ? (0.30 + 0.70 * pow(0.5 + 0.5 * sin(uTime * 34.0 + position.x * 5.2 + position.y * 4.7), 2.2))
+          : 1.0;
+
+        float fadeIn = smoothstep(1.0, 0.95, aLife);
+        float fadeOut = smoothstep(0.0, 0.24, aLife);
+        vAlpha = fadeOut * (0.76 + 0.24 * fadeIn) * tw * lateCrackle;
+
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        float scaleFactor = aKind > 0.5 && aKind < 1.5
+          ? (0.74 + 0.30 * aLife)
+          : (0.34 + 0.62 * aLife);
+        gl_PointSize = aLife > 0.001
+          ? clamp(aSize * scaleFactor * uPixelRatio * (46.0 / max(12.0, -mvPos.z)), 1.4, 30.0)
+          : 0.0;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vKind;
+      varying float vLife;
+      void main() {
+        if (vAlpha <= 0.01) discard;
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        if (d > 0.5) discard;
+
+        if (vKind > 0.5 && vKind < 1.5) {
+          // 模式 1：写实高清造型礼花星珠（针尖炽核 + 清晰高饱和色环，不糊脸、像真实夜拍造型弹！）
+          float core = exp(-d * d * 135.0);
+          float ring = exp(-d * d * 36.0) * 0.62;
+          float microStar = (exp(-abs(uv.x) * 44.0) * exp(-abs(uv.y) * 11.0)
+                           + exp(-abs(uv.y) * 44.0) * exp(-abs(uv.x) * 11.0)) * 0.26;
+          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.55);
+          float lum = clamp((core + ring + microStar * vLife) * vAlpha, 0.0, 0.96);
+          gl_FragColor = vec4(col * (0.94 + core * 0.45), lum);
+        } else {
+          // 模式 0 / 2：写实摄影级燃烧金属星丸（极锐针尖白炽核 + 饱和焰光 + 细腻大气散射 + 光学十字星芒）
+          float core = exp(-d * d * 125.0);
+          float flame = exp(-d * d * 24.0) * 0.52;
+          float scatter = exp(-d * d * 6.5) * 0.16;
+          float star = (exp(-abs(uv.x) * 42.0) * exp(-abs(uv.y) * 8.5)
+                      + exp(-abs(uv.y) * 42.0) * exp(-abs(uv.x) * 8.5)) * 0.46;
+          vec3 emberCol = mix(vec3(1.0, 0.46, 0.14), vColor, smoothstep(0.0, 0.34, vLife));
+          vec3 col = mix(emberCol, vec3(1.0, 0.99, 0.95), core * 0.85);
+          float boost = vKind > 1.5 ? 1.38 : 1.24;
+          gl_FragColor = vec4(col * (boost + core * 1.5), clamp((core + flame + scatter + star * vLife) * vAlpha, 0.0, 1.0));
+        }
+      }
+    `,
+  });
+  const fwPoints = new THREE.Points(fwGeo, fwMat);
+  fwPoints.frustumCulled = false;
+  root.add(fwPoints);
+
+  // 2B. 写实 3 段弯曲抛物线烟花光丝尾迹（LineSegments：模拟真实长曝光相机下的柔和弧形流光拖尾！）
+  const fwTrailPos = new Float32Array(MAX_PARTICLES * TRAIL_SEGS * 2 * 3);
+  const fwTrailCol = new Float32Array(MAX_PARTICLES * TRAIL_SEGS * 2 * 3);
+  const fwTrailAlpha = new Float32Array(MAX_PARTICLES * TRAIL_SEGS * 2);
+  const fwTrailGeo = new THREE.BufferGeometry();
+  fwTrailGeo.setAttribute('position', new THREE.BufferAttribute(fwTrailPos, 3));
+  fwTrailGeo.setAttribute('aColor', new THREE.BufferAttribute(fwTrailCol, 3));
+  fwTrailGeo.setAttribute('aAlpha', new THREE.BufferAttribute(fwTrailAlpha, 1));
+
+  const fwTrailMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      attribute vec3 aColor;
+      attribute float aAlpha;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vColor = aColor;
+        vAlpha = aAlpha;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        if (vAlpha <= 0.008) discard;
+        gl_FragColor = vec4(vColor * 1.28, clamp(vAlpha, 0.0, 1.0));
+      }
+    `,
+  });
+  const fwTrailLines = new THREE.LineSegments(fwTrailGeo, fwTrailMat);
+  fwTrailLines.frustumCulled = false;
+  root.add(fwTrailLines);
+
+  // 爆炸瞬间高清闪光光晕 + 冲击波环（复用 14 组，支持鳳凰乱舞五连发与四尺玉）
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 128;
+  glowCanvas.height = 128;
+  const gctx = glowCanvas.getContext('2d');
+  const gg = gctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  gg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  gg.addColorStop(0.28, 'rgba(255, 232, 185, 0.55)');
+  gg.addColorStop(0.65, 'rgba(255, 190, 140, 0.16)');
+  gg.addColorStop(1, 'rgba(255, 190, 140, 0.0)');
+  gctx.fillStyle = gg;
+  gctx.fillRect(0, 0, 128, 128);
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+
+  const flashRings = [];
+  for (let i = 0; i < 14; i++) {
+    const rMat = new THREE.MeshBasicMaterial({
+      color: 0xffe4a0,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.92, 40), rMat);
+    ring.visible = false;
+    root.add(ring);
+
+    const sMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0xffe8b0,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const flashSprite = new THREE.Sprite(sMat);
+    flashSprite.visible = false;
+    root.add(flashSprite);
+
+    flashRings.push({
+      mesh: ring,
+      mat: rMat,
+      sprite: flashSprite,
+      sMat,
+      age: 99,
+      maxAge: 0.72,
+      maxScale: 12,
+    });
+  }
+  let flashCursor = 0;
+
+  // 2C. 中国浏阳「七彩祥云」专用体积发光彩云团池（64 朵有机柔边烟云贴图，高度还原真实浏阳彩色祥云霞光！）
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = 160;
+  cloudCanvas.height = 160;
+  const cctx = cloudCanvas.getContext('2d');
+  cctx.clearRect(0, 0, 160, 160);
+  const lobes = [
+    [80, 82, 56, 0.55],
+    [54, 86, 40, 0.48],
+    [106, 86, 40, 0.48],
+    [68, 62, 38, 0.45],
+    [96, 64, 36, 0.44],
+    [80, 96, 44, 0.42],
+  ];
+  lobes.forEach(([lx, ly, lr, la]) => {
+    const cg = cctx.createRadialGradient(lx, ly, 4, lx, ly, lr);
+    cg.addColorStop(0, `rgba(255, 255, 255, ${la})`);
+    cg.addColorStop(0.55, `rgba(255, 255, 255, ${(la * 0.46).toFixed(2)})`);
+    cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    cctx.fillStyle = cg;
+    cctx.beginPath();
+    cctx.arc(lx, ly, lr, 0, Math.PI * 2);
+    cctx.fill();
+  });
+  const cloudTex = new THREE.CanvasTexture(cloudCanvas);
+  cloudTex.colorSpace = THREE.SRGBColorSpace;
+
+  const cloudPuffs = [];
+  for (let i = 0; i < 64; i++) {
+    const cMat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      color: 0xff68b8,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const spr = new THREE.Sprite(cMat);
+    spr.visible = false;
+    root.add(spr);
+    cloudPuffs.push({
+      sprite: spr,
+      mat: cMat,
+      vel: new THREE.Vector3(),
+      age: 99,
+      maxAge: 5.2,
+      startScale: 3.5,
+      endScale: 13.5,
+      maxOpacity: 0.42,
+    });
+  }
+  let cloudCursor = 0;
+
+  const spawnCloudPuff = (pos, vel, colorHex, startScale, endScale, maxAge = 5.4, maxOpacity = 0.44) => {
+    const cp = cloudPuffs[cloudCursor++ % cloudPuffs.length];
+    cp.sprite.position.copy(pos);
+    cp.vel.copy(vel);
+    cp.mat.color.setHex(colorHex);
+    cp.age = 0;
+    cp.maxAge = maxAge;
+    cp.startScale = startScale;
+    cp.endScale = endScale;
+    cp.maxOpacity = maxOpacity;
+    cp.sprite.visible = true;
+  };
+
+  const skyFlashLight = new THREE.PointLight(0xffe0a8, 0, 95, 1.2);
+  skyFlashLight.position.set(0, 20, -26);
+  root.add(skyFlashLight);
+  let skyFlashPower = 0;
+
+  const spawnParticle = (
+    pos,
+    vel,
+    color,
+    life,
+    size,
+    drag = 0.965,
+    grav = 2.6,
+    strobe = 0,
+    kind = 0,
+    colorEnd = null
+  ) => {
+    const idx = pCursor;
+    pCursor = (pCursor + 1) % MAX_PARTICLES;
+    const i3 = idx * 3;
+    pPos[i3] = pos.x;
+    pPos[i3 + 1] = pos.y;
+    pPos[i3 + 2] = pos.z;
+    pVel[i3] = vel.x;
+    pVel[i3 + 1] = vel.y;
+    pVel[i3 + 2] = vel.z;
+    pCol[i3] = color.r;
+    pCol[i3 + 1] = color.g;
+    pCol[i3 + 2] = color.b;
+    const endC = colorEnd || color;
+    pColEnd[i3] = endC.r;
+    pColEnd[i3 + 1] = endC.g;
+    pColEnd[i3 + 2] = endC.b;
+    pLife[idx] = 1.0;
+    pMaxLife[idx] = life;
+    pSize[idx] = size;
+    pDrag[idx] = drag;
+    pGrav[idx] = grav;
+    pStrobe[idx] = strobe;
+    pKind[idx] = kind;
+  };
+
+  /** 真实烟花爆炸瞬间的受照硝烟薄雾（让夜空礼花具备真实空气散射层次） */
+  const spawnPyroSmoke = (center, colorHex, scale = 9.0, opacity = 0.16) => {
+    for (let i = 0; i < 2; i++) {
+      const offset = new THREE.Vector3((Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 1.8, -0.8);
+      spawnCloudPuff(
+        center.clone().add(offset),
+        new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.45 + Math.random() * 0.5, 0),
+        colorHex,
+        scale * 0.45,
+        scale * 1.35,
+        2.8 + Math.random() * 0.9,
+        opacity
+      );
+    }
+  };
+
+  const triggerFlash = (center, colorHex, maxScale = 12, lightBoost = 6, maxAge = 0.68) => {
+    const fr = flashRings[flashCursor++ % flashRings.length];
+    fr.mesh.position.copy(center);
+    fr.mat.color.setHex(colorHex);
+    fr.sprite.position.copy(center);
+    fr.sMat.color.setHex(colorHex);
+    fr.age = 0;
+    fr.maxAge = maxAge;
+    fr.maxScale = maxScale;
+    fr.mesh.visible = true;
+    fr.sprite.visible = true;
+
+    skyFlashLight.position.copy(center);
+    skyFlashLight.color.setHex(colorHex);
+    skyFlashPower = Math.max(skyFlashPower, lightBoost);
+  };
+
+  const tmpCol = new THREE.Color();
+  const tmpVel = new THREE.Vector3();
+  const tmpRight = new THREE.Vector3(1, 0, 0);
+  const tmpUp = new THREE.Vector3(0, 1, 0);
+  const tmpFwd = new THREE.Vector3(0, 0, 1);
+  const subBursts = [];
+  const meteorStreams = []; // 浏阳「天空之门蓝色流星雨」持续倾泻瀑布队列
+  const treeStreams = [];   // 浏阳「生命之树」流光垂柳枝冠瀑布队列
+
+  const computeFacingBasis = (center, cameraPos) => {
+    if (cameraPos) {
+      tmpFwd.subVectors(cameraPos, center);
+      tmpFwd.y = 0;
+      if (tmpFwd.lengthSq() > 0.001) {
+        tmpFwd.normalize();
+      } else {
+        tmpFwd.set(0, 0, 1);
+      }
+    } else {
+      tmpFwd.set(0, 0, 1);
+    }
+    tmpUp.set(0, 1, 0);
+    tmpRight.crossVectors(tmpUp, tmpFwd).normalize();
+  };
+
+  /** 在高空引爆指定款高清烟花 */
+  const detonate = (center, fwSpec, onBurst, cameraPos) => {
+    const palette = fwSpec.colors.map((hex) => new THREE.Color(hex));
+    const pick = (i) => palette[i % palette.length];
+    computeFacingBasis(center, cameraPos);
+
+    // 1. 高清萌系矢量造型烟花（Kitty、库洛米、玉桂狗、美乐蒂）
+    if (fwSpec.style.startsWith('shape_')) {
+      const pts = shapeTemplates[fwSpec.style] || shapeTemplates.shape_kitty;
+      triggerFlash(center, fwSpec.colors[1] || fwSpec.colors[0], 5.5, 3.2, 0.26);
+
+      const burstSpeed = 12.8;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        tmpCol.setRGB(pt.r, pt.g, pt.b);
+        const jitterZ = (Math.random() - 0.5) * 0.18;
+        tmpVel
+          .copy(tmpRight)
+          .multiplyScalar(pt.x * burstSpeed)
+          .addScaledVector(tmpUp, pt.y * burstSpeed)
+          .addScaledVector(tmpFwd, jitterZ);
+        spawnParticle(center, tmpVel, tmpCol, 3.4 + Math.random() * 0.55, 5.8 + pt.alpha * 1.4, 0.86, 0.14, i % 11 === 0 ? 1 : 0, 1.0);
+      }
+
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const sp = 14.5 + Math.random() * 2.5;
+        tmpVel
+          .copy(tmpRight)
+          .multiplyScalar(Math.cos(a) * sp)
+          .addScaledVector(tmpUp, Math.sin(a) * sp)
+          .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.6);
+        spawnParticle(center, tmpVel, pick(i), 2.6 + Math.random() * 0.6, 5.2, 0.90, 0.8, 1, 1.0);
+      }
+
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1B. 中国浏阳 · 蓝色凤凰造型礼花弹（单发升空炸开后，千颗克莱因蓝/冰青烟火星珠瞬间绽放成巨型展翅蓝凤！）
+    if (fwSpec.style === 'liuyang_blue_phoenix') {
+      const phoenixCenter = new THREE.Vector3(center.x * 0.35, 16.4, -28.8);
+      computeFacingBasis(phoenixCenter, cameraPos);
+      triggerFlash(phoenixCenter, 0x26c8ff, 9.5, 6.8, 0.32);
+      spawnPyroSmoke(phoenixCenter, 0x1e88ff, 11.0, 0.16);
+
+      const pts = shapeTemplates.liuyang_blue_phoenix;
+      const colSilver = new THREE.Color(0xdcfaff);
+      const colDeepBlue = new THREE.Color(0x2068ff);
+      const burstSpeed = 20.5;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        tmpCol.setRGB(pt.r, pt.g, pt.b);
+        const isTailOrTip = pt.y < -0.32 || Math.abs(pt.x) > 0.65;
+        const jitterZ = (Math.random() - 0.5) * 0.45;
+        tmpVel
+          .copy(tmpRight)
+          .multiplyScalar(pt.x * burstSpeed)
+          .addScaledVector(tmpUp, pt.y * burstSpeed * 0.88)
+          .addScaledVector(tmpFwd, jitterZ);
+        spawnParticle(
+          phoenixCenter,
+          tmpVel,
+          tmpCol,
+          3.9 + Math.random() * 0.75,
+          6.4 + pt.alpha * 1.6,
+          0.865,
+          isTailOrTip ? 0.55 : 0.20, // 尾羽与翼尖在真实重力下柔美微垂，宛如真实造型烟花！
+          i % 6 === 0 ? 1 : 0,
+          1.0,
+          i % 3 === 0 ? colSilver : colDeepBlue
+        );
+      }
+
+      // 蓝凤外圈真实烟花星尘微光点缀 + 细腻冰蓝频闪星火
+      for (let i = 0; i < 120; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 12.0 + Math.random() * 9.5;
+        tmpVel
+          .copy(tmpRight)
+          .multiplyScalar(Math.cos(a) * sp * 1.18)
+          .addScaledVector(tmpUp, Math.sin(a) * sp * 0.78)
+          .addScaledVector(tmpFwd, (Math.random() - 0.5) * 2.5);
+        spawnParticle(phoenixCenter, tmpVel, pick(i), 3.1 + Math.random() * 1.0, 7.6, 0.942, 1.85, 1, 2.0, colDeepBlue);
+      }
+
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1C. 中国浏阳 · 生命之树（真实天空剧院巨型参天金干 + 阿凡达式翡翠鎏金垂柳光瀑！）
+    if (fwSpec.style === 'liuyang_life_tree') {
+      const treeBase = new THREE.Vector3(0, 12.2, -31.0);
+      triggerFlash(new THREE.Vector3(0, 17.5, -31.0), 0xffd254, 24, 12, 0.72);
+      const colGold = new THREE.Color(0xffcf48);
+      const colWarm = new THREE.Color(0xfff4c2);
+      const colEmerald = new THREE.Color(0x3cf29c);
+      const colCyan = new THREE.Color(0x42e4ff);
+
+      // 高耸鎏金树干 + 盘根（定格 4.8 秒清晰发光）
+      for (let i = 0; i < 160; i++) {
+        const h = (i / 160) * 8.0;
+        const spread = Math.max(0.45, (1.0 - h / 8.0) * 2.4);
+        const tx = (Math.random() - 0.5) * spread * 2.0 + Math.sin(h * 0.7) * 0.35;
+        const p = treeBase.clone().add(new THREE.Vector3(tx, h, (Math.random() - 0.5) * 0.6));
+        tmpVel.set((Math.random() - 0.5) * 0.35, 0.15, (Math.random() - 0.5) * 0.2);
+        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.6 + Math.random() * 0.7, 9.2, 0.85, 0.02, i % 6 === 0 ? 1 : 0, 1.0);
+      }
+
+      // 广袤对称弧形巨型枝桠（宽达 24 单位，横跨树冠天幕）
+      const crownAnchors = [];
+      const boughAngles = [-2.55, -2.2, -1.85, -1.45, -1.05, -0.7, -0.4, 0.4, 0.7, 1.05, 1.45, 1.85, 2.2, 2.55];
+      boughAngles.forEach((ba, bi) => {
+        const len = 8.5 + (bi % 3) * 2.6;
+        const dirX = Math.sin(ba) * len;
+        const dirY = 6.8 + Math.cos(ba * 0.5) * 4.4;
+        for (let s = 1; s <= 18; s++) {
+          const frac = s / 18;
+          const bx = dirX * frac;
+          const by = 6.2 + Math.sin(frac * Math.PI * 0.62) * (dirY - 5.2);
+          const bp = treeBase.clone().add(new THREE.Vector3(bx, by, (Math.random() - 0.5) * 1.2));
+          tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
+          const col = frac > 0.68 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
+          spawnParticle(bp, tmpVel, col, 4.6 + Math.random() * 0.8, 8.8, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
+          if (s >= 10 && s % 2 === 0) crownAnchors.push(bp.clone());
+        }
+      });
+
+      // 启动持续 3.2 秒的「生命之树翡翠鎏金垂柳光瀑」从枝头倾泻而下！
+      treeStreams.push({
+        anchors: crownAnchors,
+        age: 0,
+        duration: 3.2,
+      });
+
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 2. 中国浏阳 · 天空之门蓝色流星雨（真实天空剧院巨型发光方拱门框 + 倾泻全屏克莱因蓝流星大瀑布！）
+    if (fwSpec.style === 'liuyang_blue_meteor') {
+      const gateCenter = new THREE.Vector3(0, 17.5, -30.5);
+      triggerFlash(gateCenter, 0x22b8ff, 26, 14, 0.72);
+      const colGateGold = new THREE.Color(0xfff0b8);
+      const colGateBlue = new THREE.Color(0x52e0ff);
+
+      // 巨型「天空之门」无人机发光拱门边框（宽 23、高 9.2，定格悬空 4.8 秒！）
+      const gw = 11.5;
+      const gh = 4.6;
+      // 顶部横梁（左右铺满密集门框光点）
+      for (let i = 0; i <= 90; i++) {
+        const fx = (i / 90 - 0.5) * 2.0 * gw;
+        const archLift = Math.cos((fx / gw) * Math.PI * 0.5) * 1.35;
+        const p = gateCenter.clone().add(new THREE.Vector3(fx, gh + archLift, 0));
+        tmpVel.set(0, 0.05, 0);
+        spawnParticle(p, tmpVel, i % 2 === 0 ? colGateGold : colGateBlue, 4.7 + Math.random() * 0.4, 9.8, 0.82, 0.01, i % 5 === 0 ? 1 : 0, 1.0);
+      }
+      // 左右两条巍峨垂直光柱
+      [-gw, gw].forEach((gx) => {
+        for (let j = 0; j <= 42; j++) {
+          const fy = -gh + (j / 42) * (gh * 2.0);
+          const p = gateCenter.clone().add(new THREE.Vector3(gx, fy, 0));
+          tmpVel.set(0, 0.03, 0);
+          spawnParticle(p, tmpVel, j % 2 === 0 ? colGateBlue : colGateGold, 4.7 + Math.random() * 0.4, 9.2, 0.82, 0.01, j % 4 === 0 ? 1 : 0, 1.0);
+        }
+      });
+
+      // 从整道天空之门门楣倾泻持续 3.4 秒的「克莱因蓝流星雨大瀑布」！
+      meteorStreams.push({
+        center: gateCenter.clone(),
+        halfW: gw * 0.96,
+        topY: gateCenter.y + gh,
+        age: 0,
+        duration: 3.4,
+        colors: [0x0074ff, 0x26c8ff, 0x8cf2ff, 0xffffff],
+      });
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 3. 日本片贝/鸿巢 · 世界之最四尺玉（Yonshakudama：真实变色五重同心大菊花 + 硝烟微光 + 18 簇子母弹！）
+    if (fwSpec.style === 'mega_yonshakudama') {
+      triggerFlash(center, 0xfff0a8, 34, 18, 0.85);
+      spawnPyroSmoke(center, 0xffaa68, 16.0, 0.16);
+      const endColors = [0xff5480, 0x3ce4ff, 0xffe066, 0xffffff, 0xffb848].map((h) => new THREE.Color(h));
+      const shells = [
+        { count: 360, speed: 29.5, size: 14.5, life: 4.5, colIdx: 0, grav: 2.4, kind: 2.0 },
+        { count: 280, speed: 23.0, size: 13.0, life: 4.1, colIdx: 1, grav: 2.2, kind: 0.0 },
+        { count: 220, speed: 16.5, size: 12.0, life: 3.7, colIdx: 2, grav: 2.0, kind: 0.0 },
+        { count: 160, speed: 10.5, size: 11.0, life: 3.3, colIdx: 3, grav: 1.8, kind: 0.0 },
+        { count: 110, speed: 5.5,  size: 10.0, life: 2.9, colIdx: 4, grav: 1.5, kind: 0.0 },
+      ];
+      shells.forEach((sh, si) => {
+        for (let i = 0; i < sh.count; i++) {
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const sp = sh.speed * (0.9 + Math.random() * 0.22);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.25, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
+          spawnParticle(center, tmpVel, palette[sh.colIdx], sh.life + Math.random() * 0.8, sh.size, 0.958, sh.grav, si === 0 || si === 4 ? 1 : 0, sh.kind, endColors[si]);
+        }
+      });
+      // 外圈 18 簇世界纪录二次子母弹齐爆（小花套大花）
+      for (let s = 0; s < 18; s++) {
+        const ang = (s / 18) * Math.PI * 2;
+        const rad = 16 + Math.random() * 8;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad * 1.25, Math.sin(ang) * rad * 0.75, (Math.random() - 0.5) * 4));
+        subBursts.push({
+          delay: 0.52 + Math.random() * 0.45,
+          pos: subPos,
+          colors: [fwSpec.colors[s % fwSpec.colors.length], 0xffffff],
+          count: 46,
+          speed: 8.5,
+          strobe: 1,
+        });
+      }
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 4. 日本鸿巢 · 鳳凰乱舞（狂暴高密度满屏锦冠 + 漫天赤金紫电狂舞垂丝）
+    if (fwSpec.style === 'mega_phoenix_dance') {
+      triggerFlash(center, 0xffaa38, 28, 15);
+      const arms = 42;
+      const perArm = 11;
+      for (let b = 0; b < arms; b++) {
+        const u = (b / arms) * Math.PI * 2 + Math.random() * 0.2;
+        const v = Math.acos(1 - 2 * ((b + 0.5) / arms));
+        const baseSp = 15.5 + Math.random() * 7.5;
+        for (let k = 0; k < perArm; k++) {
+          const sp = baseSp * (0.3 + (k / perArm) * 0.85);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.38, Math.cos(v) * sp + 2.2, Math.sin(v) * Math.sin(u) * sp * 0.72);
+          spawnParticle(center, tmpVel, pick(b + k), 3.6 + Math.random() * 1.2, k === perArm - 1 ? 16.5 : 11.5, 0.954, 3.0, k % 2, 2.0);
+        }
+      }
+      for (let s = 0; s < 8; s++) {
+        const ang = (s / 8) * Math.PI * 2;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 12, Math.sin(ang) * 5.5, (Math.random() - 0.5) * 3));
+        subBursts.push({ delay: 0.35 + Math.random() * 0.4, pos: subPos, colors: fwSpec.colors, count: 44, speed: 8.8, strobe: 1 });
+      }
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 5. 韩国首尔 · 汉江世界烟花节黄金银河瀑（宽幅浪漫粉紫牡丹 + 横屏黄金瀑布雨幕）
+    if (fwSpec.style === 'mega_seoul') {
+      triggerFlash(center, 0xffd258, 26, 13);
+      // 横屏黄金汉江大瀑布（如大桥垂落整片金色幕帘）
+      for (let i = 0; i < 320; i++) {
+        const rx = (Math.random() - 0.5) * 38;
+        const p = center.clone().add(new THREE.Vector3(rx, 2.5 + (Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 3));
+        tmpVel.set((Math.random() - 0.5) * 1.4, -1.2 - Math.random() * 3.2, (Math.random() - 0.5) * 1.2);
+        spawnParticle(p, tmpVel, palette[i % 4 === 0 ? 3 : 0], 4.0 + Math.random() * 1.2, 13.5, 0.972, 2.6, i % 3 === 0 ? 1 : 0, 2.0);
+      }
+      // 瀑布上空浪漫粉紫双花球
+      [-11, 11].forEach((ox, oi) => {
+        const subC = center.clone().add(new THREE.Vector3(ox, 2.0, 0));
+        for (let i = 0; i < 160; i++) {
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const sp = 11.5 + Math.random() * 6.5;
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.7);
+          spawnParticle(subC, tmpVel, palette[oi === 0 ? 1 : 2], 3.2 + Math.random() * 0.9, 14.0, 0.955, 2.0, 1, 0.0);
+        }
+      });
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 6. 美国纽约 · 梅西独立日红白蓝满屏齐射（Macy's 4th of July）
+    if (fwSpec.style === 'mega_macys') {
+      triggerFlash(center, 0xffffff, 28, 15);
+      // 红白蓝三色巨型交织菊花 + 漫天银白星条闪钻
+      const count = 480;
+      for (let i = 0; i < count; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const layer = i % 3;
+        const sp = (layer === 0 ? 22.0 : layer === 1 ? 16.5 : 11.5) * (0.85 + Math.random() * 0.3);
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.32, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
+        spawnParticle(center, tmpVel, palette[layer], 3.4 + Math.random() * 1.0, 15.0, 0.955, 2.2, layer === 1 ? 1 : 0, 0.0);
+      }
+      for (let s = 0; s < 12; s++) {
+        const ang = (s / 12) * Math.PI * 2;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 14, Math.sin(ang) * 6.5, (Math.random() - 0.5) * 3));
+        subBursts.push({ delay: 0.4 + Math.random() * 0.4, pos: subPos, colors: [0xff2e4c, 0xffffff, 0x2c82ff], count: 40, speed: 8.0, strobe: 1 });
+      }
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 7. 其他经典满屏巨幕（长冈黄金凤凰瀑布 / 悉尼彩虹巨幕 / 迪拜满天星 / 浏阳七彩祥云 / 巴黎巨幕爱心）
+    if (fwSpec.style === 'mega_phoenix') {
+      triggerFlash(center, 0xffd86b, 26, 13);
+      const branches = 52;
+      const perBranch = 12;
+      for (let b = 0; b < branches; b++) {
+        const u = (b / branches) * Math.PI * 2 + Math.random() * 0.14;
+        const v = Math.acos(1 - 2 * ((b + 0.5) / branches));
+        const baseSp = 17.5 + Math.random() * 6.5;
+        for (let k = 0; k < perBranch; k++) {
+          const sp = baseSp * (0.25 + (k / perBranch) * 0.85);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.45, Math.cos(v) * sp * 0.95 + 2.8, Math.sin(v) * Math.sin(u) * sp * 0.72);
+          spawnParticle(center, tmpVel, pick(k), 4.2 + Math.random() * 1.3, k === perBranch - 1 ? 17.5 : 12.0, 0.954, 3.35, k % 3 === 0 ? 1 : 0, 2.0);
+        }
+      }
+      for (let s = 0; s < 10; s++) {
+        const ang = (s / 10) * Math.PI * 2;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 14, Math.sin(ang) * 6 + 1, (Math.random() - 0.5) * 4));
+        subBursts.push({ delay: 0.55 + Math.random() * 0.45, pos: subPos, colors: fwSpec.colors, count: 48, speed: 7.5, strobe: 1 });
+      }
+    } else if (fwSpec.style === 'mega_sydney') {
+      triggerFlash(center, 0x7ce6ff, 28, 14);
+      [
+        { count: 280, speed: 22.5, size: 16.5, life: 3.8, grav: 2.3 },
+        { count: 200, speed: 15.0, size: 14.5, life: 3.3, grav: 2.1 },
+        { count: 140, speed: 8.5,  size: 13.0, life: 2.9, grav: 1.8 },
+      ].forEach((lg, li) => {
+        for (let i = 0; i < lg.count; i++) {
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const sp = lg.speed * (0.85 + Math.random() * 0.3);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.28, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.78);
+          spawnParticle(center, tmpVel, pick(i + li), lg.life + Math.random() * 0.9, lg.size, 0.956, lg.grav, li === 2 ? 1 : 0, 0.0);
+        }
+      });
+      for (let s = 0; s < 14; s++) {
+        const ang = (s / 14) * Math.PI * 2;
+        const rad = 11 + Math.random() * 9;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad * 1.3, Math.sin(ang) * rad * 0.72, (Math.random() - 0.5) * 4));
+        subBursts.push({ delay: 0.42 + Math.random() * 0.52, pos: subPos, colors: [fwSpec.colors[s % fwSpec.colors.length], 0xffffff], count: 44, speed: 8.2, strobe: 1 });
+      }
+    } else if (fwSpec.style === 'mega_dubai') {
+      triggerFlash(center, 0xffdf70, 26, 13);
+      for (let f = 0; f < 36; f++) {
+        const u = (f / 36) * Math.PI * 2;
+        const v = Math.acos(1 - 2 * ((f + 0.5) / 36));
+        for (let k = 0; k < 13; k++) {
+          const sp = (6.5 + k * 1.45) * (0.9 + Math.random() * 0.2);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.35, Math.cos(v) * sp + 2.2, Math.sin(v) * Math.sin(u) * sp * 0.72);
+          spawnParticle(center, tmpVel, pick(k), 3.9 + Math.random() * 1.1, k > 9 ? 17.5 : 12.5, 0.956, 2.9, k % 2, 2.0);
+        }
+      }
+      for (let i = 0; i < 240; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 42, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 8));
+        tmpVel.set((Math.random() - 0.5) * 2.2, -0.8 - Math.random() * 1.4, (Math.random() - 0.5) * 1.5);
+        spawnParticle(p, tmpVel, palette[i % 2 === 0 ? 1 : 0], 3.2 + Math.random() * 1.4, 13.5, 0.97, 0.75, 1, 2.0);
+      }
+    } else if (fwSpec.style === 'mega_liuyang') {
+      // 🇨🇳 真实中国浏阳 · 七彩祥云（横跨天际的 7 色层叠发光烟云霞光 + 云中白金频闪爆星！）
+      triggerFlash(new THREE.Vector3(0, 16.5, -31), 0xff82c8, 30, 14, 0.8);
+      const sevenColors = [0xff2e7a, 0xff6e30, 0xffd83d, 0x2cf08e, 0x26c8ff, 0x9e52ff, 0xff68d6];
+      const arcCount = 7;
+      for (let idx = 0; idx < arcCount; idx++) {
+        const frac = (idx / (arcCount - 1) - 0.5) * 2.0; // -1..1
+        const cx = frac * 19.5;
+        const cy = 15.8 + Math.cos(frac * Math.PI * 0.5) * 3.8;
+        const cz = -31.5 + Math.abs(frac) * 2.0;
+        const cHex = sevenColors[idx];
+
+        // 每个色段绽放 8 朵重叠翻涌的体积七彩祥云团
+        for (let p = 0; p < 8; p++) {
+          const pos = new THREE.Vector3(
+            cx + (Math.random() - 0.5) * 5.2,
+            cy + (Math.random() - 0.5) * 2.8,
+            cz + (Math.random() - 0.5) * 2.2
+          );
+          const vel = new THREE.Vector3(
+            frac * 1.4 + (Math.random() - 0.5) * 1.6,
+            0.35 + Math.random() * 0.85,
+            (Math.random() - 0.5) * 0.4
+          );
+          spawnCloudPuff(pos, vel, cHex, 3.6 + Math.random() * 2.0, 12.0 + Math.random() * 4.5, 5.2 + Math.random() * 1.2, 0.42);
+        }
+
+        // 云团内部同步炸开璀璨白金频闪星花（真实浏阳七彩祥云「云中闪星」！）
+        const colSpark = new THREE.Color(cHex);
+        const colWhite = new THREE.Color(0xfff8dc);
+        for (let k = 0; k < 48; k++) {
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const sp = 3.5 + Math.random() * 6.5;
+          const origin = new THREE.Vector3(cx, cy, cz);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp * 0.72, Math.sin(v) * Math.sin(u) * sp * 0.5);
+          spawnParticle(origin, tmpVel, k % 3 === 0 ? colWhite : colSpark, 3.6 + Math.random() * 1.2, 11.5, 0.945, 0.95, 1, 0.0);
+        }
+      }
+    } else {
+      triggerFlash(center, 0xff68a8, 24, 11);
+      [1.0, 0.68].forEach((scale, layerIdx) => {
+        const n = layerIdx === 0 ? 220 : 140;
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * Math.PI * 2;
+          const hx = 16 * Math.pow(Math.sin(t), 3) * 0.88 * scale;
+          const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.88 * scale;
+          tmpVel
+            .copy(tmpRight)
+            .multiplyScalar(hx + (Math.random() - 0.5) * 0.65)
+            .addScaledVector(tmpUp, hy + (Math.random() - 0.5) * 0.65)
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.8);
+          spawnParticle(center, tmpVel, palette[layerIdx], 3.5 + Math.random() * 0.9, 15.5, 0.925, 0.85, 1, 1.0);
+        }
+      });
+      for (let i = 0; i < 220; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const sp = 10 + Math.random() * 14;
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.35, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.7);
+        spawnParticle(center, tmpVel, palette[2], 3.4 + Math.random() * 1.2, 12.5, 0.955, 1.8, 1, 0.0);
+      }
+    }
+
+    if (typeof onBurst === 'function') onBurst(fwSpec);
+  };
+
+  // 3. 自动燃放调度器 + 用户配置
+  const config = {
+    type: 'all',        // 'all' | 'cute' | 'china' | 'world' | 具体 id
+    frequency: 'medium',
+    onAutoBurst: null,
+  };
+
+  const getFreqSpec = () =>
+    FIREWORK_FREQUENCIES.find((f) => f.id === config.frequency) || FIREWORK_FREQUENCIES[2];
+
+  const pickFireworkSpec = (explicitId = null) => {
+    const key = explicitId || config.type;
+    if (key === 'all') {
+      return FIREWORK_CATALOG[Math.floor(Math.random() * FIREWORK_CATALOG.length)];
+    }
+    if (key === 'cute' || key === 'china' || key === 'world') {
+      const pool = FIREWORK_CATALOG.filter((f) => f.category === key);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    return FIREWORK_CATALOG.find((f) => f.id === key) || FIREWORK_CATALOG[0];
+  };
+
+  const rockets = [];
+  let autoCooldown = 2.2;
+
+  const launchFirework = ({ typeId = null, onBurst = null } = {}) => {
+    const fwSpec = pickFireworkSpec(typeId);
+    const cb = onBurst || config.onAutoBurst;
+
+    // 满屏多发齐射：日本长冈黄金凤凰（3发横跨天际） / 鸿巢鳳凰乱舞（5发极速狂舞连射！） / 美国梅西独立日（3发红白蓝驳船齐射）
+    if (fwSpec.style === 'mega_phoenix') {
+      const xs = [-16.5, 0.5, 17.0];
+      xs.forEach((tx, idx) => {
+        const start = new THREE.Vector3(tx + (Math.random() - 0.5) * 3, 9.5, -34 - Math.random() * 3);
+        const target = new THREE.Vector3(tx, 16.8 + (idx === 1 ? 2.0 : 0.4) + Math.random() * 1.4, -31.5);
+        rockets.push({ start, target, age: -idx * 0.16, duration: 0.86 + Math.random() * 0.2, fwSpec, onBurst: idx === 1 ? cb : null });
+      });
+      return fwSpec;
+    }
+
+    if (fwSpec.style === 'mega_phoenix_dance') {
+      const xs = [-20, -10, 0, 10, 20];
+      xs.forEach((tx, idx) => {
+        const start = new THREE.Vector3(tx + (Math.random() - 0.5) * 2.5, 9.5, -35);
+        const target = new THREE.Vector3(tx, 15.5 + (idx % 2) * 2.8 + Math.random() * 1.5, -31.5);
+        rockets.push({ start, target, age: -idx * 0.14, duration: 0.78 + Math.random() * 0.2, fwSpec, onBurst: idx % 2 === 0 ? cb : null });
+      });
+      return fwSpec;
+    }
+
+    if (fwSpec.style === 'mega_macys') {
+      const xs = [-15, 0, 15];
+      xs.forEach((tx, idx) => {
+        const start = new THREE.Vector3(tx, 9.5, -34);
+        const target = new THREE.Vector3(tx, 16.6 + (idx === 1 ? 2.2 : 0.4), -31);
+        rockets.push({ start, target, age: -idx * 0.12, duration: 0.84, fwSpec, onBurst: idx === 1 ? cb : null });
+      });
+      return fwSpec;
+    }
+
+    // 单发世界之最四尺玉：正中夜空偏高位置霸气升空、慢轨炽亮尾迹，炸满全屏！
+    if (fwSpec.style === 'mega_yonshakudama') {
+      const start = new THREE.Vector3((Math.random() - 0.5) * 4, 10.0, -37);
+      const target = new THREE.Vector3((Math.random() - 0.5) * 5, 17.8, -33.5);
+      rockets.push({ start, target, age: 0, duration: 1.15, fwSpec, onBurst: cb });
+      return fwSpec;
+    }
+
+    // 萌系造型 & 浏阳蓝色凤凰 / 生命之树：精准落位于圣诞树左右开阔夜空，完整清晰不裁切
+    let targetX;
+    let targetY;
+    let targetZ;
+    if (fwSpec.category === 'cute') {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      targetX = side * (9.2 + Math.random() * 3.8);
+      targetY = 14.8 + Math.random() * 1.6;
+      targetZ = -25.5 - Math.random() * 2.5;
+    } else if (fwSpec.style === 'liuyang_blue_phoenix' || fwSpec.style === 'liuyang_life_tree') {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      targetX = side * (8.8 + Math.random() * 4.5);
+      targetY = 15.8 + Math.random() * 1.8;
+      targetZ = -28.0 - Math.random() * 2.5;
+    } else {
+      targetX = (Math.random() - 0.5) * 18.0;
+      targetY = 16.5 + Math.random() * 2.2;
+      targetZ = -30.5 - Math.random() * 3.5;
+    }
+
+    const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+    const start = new THREE.Vector3(targetX + (Math.random() - 0.5) * 4.0, Math.min(11.5, anchor.y), targetZ - 2.0);
+    rockets.push({
+      start,
+      target: new THREE.Vector3(targetX, targetY, targetZ),
+      age: 0,
+      duration: 0.85 + Math.random() * 0.28,
+      fwSpec,
+      onBurst: cb,
+    });
+    return fwSpec;
+  };
+
+  const setConfig = ({ type, frequency, onAutoBurst } = {}) => {
+    if (typeof type === 'string') config.type = type;
+    if (typeof frequency === 'string') {
+      config.frequency = frequency;
+      const spec = getFreqSpec();
+      autoCooldown = frequency === 'off' ? 999999 : Math.min(autoCooldown, spec.min * 0.65);
+    }
+    if (typeof onAutoBurst === 'function') config.onAutoBurst = onAutoBurst;
+  };
+
+  const getConfig = () => ({ type: config.type, frequency: config.frequency });
+
+  const rPos = new THREE.Vector3();
+  const update = (dt, elapsed, cameraPos) => {
+    if (config.frequency !== 'off') {
+      autoCooldown -= dt;
+      if (autoCooldown <= 0) {
+        launchFirework({});
+        const fSpec = getFreqSpec();
+        autoCooldown = fSpec.min + Math.random() * (fSpec.max - fSpec.min);
+      }
+    }
+
+    // 升空火箭
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const rk = rockets[i];
+      rk.age += dt;
+      if (rk.age < 0) continue;
+      const p = Math.min(1, rk.age / rk.duration);
+      const ease = 1 - Math.pow(1 - p, 2);
+      rPos.lerpVectors(rk.start, rk.target, ease);
+
+      tmpCol.setHex(rk.fwSpec.colors[0] || 0xffe6a6);
+      for (let k = 0; k < 3; k++) {
+        tmpVel.set((Math.random() - 0.5) * 0.9, -1.8 - Math.random() * 1.4, (Math.random() - 0.5) * 0.9);
+        spawnParticle(rPos, tmpVel, tmpCol, 0.42, 10.5, 0.95, 1.5, 0, 2.0);
+      }
+
+      if (p >= 1) {
+        detonate(rk.target, rk.fwSpec, rk.onBurst, cameraPos);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // 浏阳「天空之门蓝色流星雨」持续倾泻克莱因蓝流星瀑布（从整道门楣直坠夜空！）
+    for (let i = meteorStreams.length - 1; i >= 0; i--) {
+      const ms = meteorStreams[i];
+      ms.age += dt;
+      const emitCount = Math.max(6, Math.floor(dt * 260));
+      for (let k = 0; k < emitCount; k++) {
+        const fx = (Math.random() - 0.5) * 2.0 * ms.halfW;
+        const archLift = Math.cos((fx / ms.halfW) * Math.PI * 0.5) * 1.3;
+        const p = new THREE.Vector3(
+          ms.center.x + fx,
+          ms.topY + archLift - Math.random() * 0.8,
+          ms.center.z + (Math.random() - 0.5) * 2.4
+        );
+        tmpVel.set((Math.random() - 0.5) * 1.1, -5.2 - Math.random() * 6.5, (Math.random() - 0.5) * 0.8);
+        tmpCol.setHex(ms.colors[k % ms.colors.length]);
+        spawnParticle(p, tmpVel, tmpCol, 2.3 + Math.random() * 0.95, 11.8, 0.985, 3.6, k % 4 === 0 ? 1 : 0, 2.0);
+      }
+      if (ms.age >= ms.duration) {
+        meteorStreams.splice(i, 1);
+      }
+    }
+
+    // 浏阳「生命之树」翡翠鎏金垂柳光瀑流
+    for (let i = treeStreams.length - 1; i >= 0; i--) {
+      const ts = treeStreams[i];
+      ts.age += dt;
+      const emitCount = Math.max(5, Math.floor(dt * 210));
+      for (let k = 0; k < emitCount; k++) {
+        const anchor = ts.anchors[Math.floor(Math.random() * ts.anchors.length)];
+        const p = anchor.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
+        tmpVel.set((Math.random() - 0.5) * 1.4, -2.2 - Math.random() * 3.4, (Math.random() - 0.5) * 0.6);
+        const cHex = k % 3 === 0 ? 0x3cf29c : k % 3 === 1 ? 0xffd858 : 0x56ecff;
+        tmpCol.setHex(cHex);
+        spawnParticle(p, tmpVel, tmpCol, 2.2 + Math.random() * 0.9, 10.2, 0.978, 2.2, k % 3 === 0 ? 1 : 0, 2.0);
+      }
+      if (ts.age >= ts.duration) {
+        treeStreams.splice(i, 1);
+      }
+    }
+
+    // 浏阳「七彩祥云」及写实爆炸受照硝烟雾更新
+    for (const cp of cloudPuffs) {
+      if (cp.age < cp.maxAge) {
+        cp.age += dt;
+        const t = Math.min(1, cp.age / cp.maxAge);
+        cp.sprite.position.addScaledVector(cp.vel, dt);
+        cp.vel.multiplyScalar(Math.pow(0.96, dt * 60));
+        const sc = THREE.MathUtils.lerp(cp.startScale, cp.endScale, 1 - Math.pow(1 - t, 2.2));
+        cp.sprite.scale.set(sc * 1.35, sc * 0.88, 1);
+        const fadeIn = Math.min(1, t / 0.14);
+        const fadeOut = 1 - THREE.MathUtils.smoothstep(t, 0.55, 1.0);
+        cp.mat.opacity = cp.maxOpacity * fadeIn * fadeOut;
+        if (t >= 1) {
+          cp.sprite.visible = false;
+        }
+      }
+    }
+
+    // 二次裂变星簇
+    for (let i = subBursts.length - 1; i >= 0; i--) {
+      const sb = subBursts[i];
+      sb.delay -= dt;
+      if (sb.delay <= 0) {
+        triggerFlash(sb.pos, sb.colors[0], 7.5, 3.5);
+        for (let k = 0; k < sb.count; k++) {
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const sp = sb.speed * (0.6 + Math.random() * 0.55);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp);
+          tmpCol.setHex(sb.colors[k % sb.colors.length]);
+          spawnParticle(sb.pos, tmpVel, tmpCol, 2.1 + Math.random() * 0.9, 10.5, 0.95, 2.1, sb.strobe, 0.0);
+        }
+        subBursts.splice(i, 1);
+      }
+    }
+
+    // 粒子物理更新 + 3段真实重力弯曲抛物线流光丝尾迹同步
+    let dirty = false;
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const baseV = i * TRAIL_SEGS * 2;
+      if (pLife[i] > 0) {
+        dirty = true;
+        pLife[i] = Math.max(0, pLife[i] - dt / pMaxLife[i]);
+        const i3 = i * 3;
+        const px = (pPos[i3] += pVel[i3] * dt);
+        const py = (pPos[i3 + 1] += pVel[i3 + 1] * dt);
+        const pz = (pPos[i3 + 2] += pVel[i3 + 2] * dt);
+        const d = Math.pow(pDrag[i], dt * 60);
+        const vx = (pVel[i3] *= d);
+        const vy = (pVel[i3 + 1] = pVel[i3 + 1] * d - pGrav[i] * dt);
+        const vz = (pVel[i3 + 2] *= d);
+
+        const kind = pKind[i];
+        const grav = pGrav[i];
+        const life = pLife[i];
+        const ageFrac = 1.0 - life;
+        const colBlend = Math.min(1, Math.max(0, (ageFrac - 0.28) / 0.58));
+        const cr = pCol[i3] * (1 - colBlend) + pColEnd[i3] * colBlend;
+        const cg = pCol[i3 + 1] * (1 - colBlend) + pColEnd[i3 + 1] * colBlend;
+        const cb = pCol[i3 + 2] * (1 - colBlend) + pColEnd[i3 + 2] * colBlend;
+
+        // 垂丝锦冠最绵长(0.24s弯曲弧)、常规礼花写实拖尾(0.15s)、造型礼花细腻微弧(0.042s)
+        const totalT = kind > 1.5 ? 0.24 : (kind > 0.5 ? 0.042 : 0.15);
+        const baseAlpha = kind > 0.5 && kind < 1.5 ? life * 0.48 : Math.min(0.92, life * 1.18);
+
+        for (let seg = 0; seg < TRAIL_SEGS; seg++) {
+          const t0 = (seg / TRAIL_SEGS) * totalT;
+          const t1 = ((seg + 1) / TRAIL_SEGS) * totalT;
+          // 精确逆向运动学抛物线采样：p(-t) = p - v*t - 0.5*g*t^2（重力向上补偿形成真实弯曲弧线！）
+          const x0 = px - vx * t0;
+          const y0 = py - vy * t0 - 0.5 * grav * t0 * t0;
+          const z0 = pz - vz * t0;
+          const x1 = px - vx * t1;
+          const y1 = py - vy * t1 - 0.5 * grav * t1 * t1;
+          const z1 = pz - vz * t1;
+
+          const vIdx = baseV + seg * 2;
+          const pIdx = vIdx * 3;
+          fwTrailPos[pIdx] = x0;
+          fwTrailPos[pIdx + 1] = y0;
+          fwTrailPos[pIdx + 2] = z0;
+          fwTrailPos[pIdx + 3] = x1;
+          fwTrailPos[pIdx + 4] = y1;
+          fwTrailPos[pIdx + 5] = z1;
+
+          // 头部炽白高光 -> 中段纯正焰色 -> 尾端暗金余烬平滑淡出
+          const w0 = seg === 0 ? 0.28 : 0.0;
+          const cool1 = seg === TRAIL_SEGS - 1 ? 0.55 : 0.85;
+          fwTrailCol[pIdx] = Math.min(1, cr + w0);
+          fwTrailCol[pIdx + 1] = Math.min(1, cg + w0);
+          fwTrailCol[pIdx + 2] = Math.min(1, cb + w0);
+          fwTrailCol[pIdx + 3] = cr * cool1;
+          fwTrailCol[pIdx + 4] = cg * cool1 * 0.82;
+          fwTrailCol[pIdx + 5] = cb * cool1 * 0.72;
+
+          fwTrailAlpha[vIdx] = baseAlpha * (1.0 - seg / TRAIL_SEGS);
+          fwTrailAlpha[vIdx + 1] = baseAlpha * (1.0 - (seg + 1) / TRAIL_SEGS);
+        }
+      } else if (fwTrailAlpha[baseV] > 0) {
+        dirty = true;
+        for (let k = 0; k < TRAIL_SEGS * 2; k++) {
+          fwTrailAlpha[baseV + k] = 0;
+        }
+      }
+    }
+    if (dirty) {
+      fwGeo.attributes.position.needsUpdate = true;
+      fwGeo.attributes.aColor.needsUpdate = true;
+      fwGeo.attributes.aColorEnd.needsUpdate = true;
+      fwGeo.attributes.aLife.needsUpdate = true;
+      fwGeo.attributes.aSize.needsUpdate = true;
+      fwGeo.attributes.aStrobe.needsUpdate = true;
+      fwGeo.attributes.aKind.needsUpdate = true;
+      fwTrailGeo.attributes.position.needsUpdate = true;
+      fwTrailGeo.attributes.aColor.needsUpdate = true;
+      fwTrailGeo.attributes.aAlpha.needsUpdate = true;
+    }
+
+    // 爆炸闪光冲击波环与夜空辉光
+    for (const fr of flashRings) {
+      if (fr.age < fr.maxAge) {
+        fr.age += dt;
+        const t = Math.min(1, fr.age / fr.maxAge);
+        const s = 0.8 + t * fr.maxScale;
+        fr.mesh.scale.setScalar(s);
+        fr.mat.opacity = (1 - t) * (1 - t) * 0.65;
+        if (cameraPos) fr.mesh.lookAt(cameraPos);
+
+        const ss = 2.5 + t * fr.maxScale * 1.45;
+        fr.sprite.scale.set(ss, ss, 1);
+        fr.sMat.opacity = Math.pow(1 - t, 2.2) * 0.82;
+
+        if (t >= 1) {
+          fr.mesh.visible = false;
+          fr.sprite.visible = false;
+        }
+      }
+    }
+
+    if (skyFlashPower > 0.02) {
+      skyFlashPower *= Math.pow(0.84, dt * 60);
+      skyFlashLight.intensity = skyFlashPower;
+    } else {
+      skyFlashLight.intensity = 0;
+    }
+  };
+
+  scene.add(root);
+
+  return {
+    root,
+    launchFirework,
+    setConfig,
+    getConfig,
+    update,
+  };
+}
