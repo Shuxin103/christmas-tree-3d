@@ -498,20 +498,24 @@ export function buildBoonieBearsChase(scene) {
 
   scene.add(chaseGroup);
 
-  // 全程可见的圣诞树正前方开阔雪地椭圆追逐赛道（绝不钻到树后或屋后消失，一直欢快追逐！）
+  // 全程可见的圣诞树正前方开阔雪地椭圆追逐赛道（脚底完整留在默认镜头内，绝不钻到树后或地下消失！）
   const getTrackPos = (theta) => {
     const cx = 0.0;
-    const cz = 6.25;
-    const rx = 4.25;
-    const rz = 1.55;
+    const cz = 5.35;
+    const rx = 4.05;
+    const rz = 0.85;
     return new THREE.Vector3(cx + Math.cos(theta) * rx, 0.08, cz + Math.sin(theta) * rz);
   };
 
   const runners = [
-    { obj: vick, lag: 0.0, strideSpeed: 13.5, strideAmp: 0.92, bob: 0.14, wobble: 0.08, lookBack: true },
-    { obj: briar, lag: 0.58, strideSpeed: 10.5, strideAmp: 0.78, bob: 0.12, wobble: 0.07, lookBack: false },
-    { obj: bramble, lag: 1.16, strideSpeed: 9.8, strideAmp: 0.72, bob: 0.16, wobble: 0.13, lookBack: false },
+    { obj: vick, lag: 0.0, strideSpeed: 13.5, strideAmp: 0.92, bob: 0.14, lookBack: true },
+    { obj: briar, lag: 0.58, strideSpeed: 10.5, strideAmp: 0.78, bob: 0.12, lookBack: false },
+    { obj: bramble, lag: 1.16, strideSpeed: 9.8, strideAmp: 0.72, bob: 0.16, lookBack: false },
   ];
+  // 统一使用 YXZ 欧拉顺序并仅设置水平朝向角，彻底杜绝 lookAt + rotation.z 导致的 180° 倒翻钻地问题
+  runners.forEach((r) => {
+    r.obj.rotation.order = 'YXZ';
+  });
 
   const update = (dt, elapsed) => {
     const leadTheta = elapsed * 0.62 + 0.35;
@@ -529,8 +533,8 @@ export function buildBoonieBearsChase(scene) {
       }
 
       r.obj.position.set(cur.x, cur.y + hop + clickBounce, cur.z);
-      r.obj.lookAt(ahead.x, cur.y + hop + clickBounce, ahead.z);
-      r.obj.rotation.z = Math.sin(elapsed * r.strideSpeed * 0.5) * r.wobble;
+      const headingYaw = Math.atan2(ahead.x - cur.x, ahead.z - cur.z);
+      r.obj.rotation.set(0, headingYaw, 0);
 
       const s = Math.sin(elapsed * r.strideSpeed) * r.strideAmp;
       const { leftArm, rightArm, leftLeg, rightLeg, headGroup } = r.obj.userData.limbs;

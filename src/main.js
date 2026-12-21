@@ -58,8 +58,6 @@ class AnimeChristmasTreeApp {
     this.mode = 0;
     this.sequenceTime = 0;
     this.climaxTriggered = false;
-    this.autoOrbit = false;
-    this.userInteracted = false;
     this.snowEnabled = true;
     this.bloomEnabled = true;
 
@@ -138,10 +136,6 @@ class AnimeChristmasTreeApp {
     this.controls.maxDistance = 26;
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.minPolarAngle = 0.25;
-
-    this.controls.addEventListener('start', () => {
-      this.userInteracted = true;
-    });
   }
 
   /**
@@ -1024,12 +1018,6 @@ class AnimeChristmasTreeApp {
       });
     });
 
-    const btnOrbit = document.getElementById('btn-orbit');
-    btnOrbit.addEventListener('click', () => {
-      this.autoOrbit = !this.autoOrbit;
-      btnOrbit.classList.toggle('active', this.autoOrbit);
-    });
-
     const btnSnow = document.getElementById('btn-snow');
     btnSnow.addEventListener('click', () => {
       this.snowEnabled = !this.snowEnabled;
@@ -1847,7 +1835,6 @@ class AnimeChristmasTreeApp {
     this.mode = modeIdx;
     this.sequenceTime = 0;
     this.climaxTriggered = false;
-    this.userInteracted = false;
 
     const cfg = IGNITION_MODES[modeIdx];
     this.sharedUniforms.uMode.value = modeIdx;
@@ -2055,31 +2042,6 @@ class AnimeChristmasTreeApp {
 
     if (this.sharedUniforms.uRippleAge.value < 2.5) {
       this.sharedUniforms.uRippleAge.value += dt;
-    }
-
-    // 打开任意弹窗时暂停镜头自动环绕，阅读与配置更安稳
-    const modalOpen =
-      !this.readModal.classList.contains('hidden') ||
-      !this.writeModal.classList.contains('hidden') ||
-      (this.santaMenuModal && !this.santaMenuModal.classList.contains('hidden')) ||
-      (this.santaLetterModal && !this.santaLetterModal.classList.contains('hidden')) ||
-      (this.santaConfigModal && !this.santaConfigModal.classList.contains('hidden')) ||
-      (this.boonieModal && !this.boonieModal.classList.contains('hidden')) ||
-      (this.memoryAlbum && this.memoryAlbum.isOpen());
-    if (!modalOpen) {
-      if (this.autoOrbit && !this.userInteracted) {
-        const orbitSpeed = 0.12;
-        const angle = elapsed * orbitSpeed + 0.14;
-        const dist = THREE.MathUtils.lerp(15.8, 17.2, warmth);
-        const camY = THREE.MathUtils.lerp(4.2, 5.0, warmth) + Math.sin(elapsed * 0.35) * 0.26;
-        this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, Math.sin(angle) * dist, dt * 1.4);
-        this.camera.position.z = THREE.MathUtils.lerp(this.camera.position.z, Math.cos(angle) * dist, dt * 1.4);
-        this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, camY, dt * 1.2);
-      } else if (this.autoOrbit && this.userInteracted) {
-        const offset = this.camera.position.clone().sub(this.controls.target);
-        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.09);
-        this.camera.position.copy(this.controls.target).add(offset);
-      }
     }
 
     this.controls.update();
