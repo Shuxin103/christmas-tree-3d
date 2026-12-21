@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * 圣诞树与雪山之间的「冰面非遗打铁花 + 精细大人/小孩儿观众 + 景区特色火凤凰伴飞」全景模块：
@@ -573,6 +574,7 @@ function createDetailedArtisan(sharedAssets) {
 
 export function buildIceIronFlowerShow(scene, sharedUniforms) {
   const root = new THREE.Group();
+  const blenderLoader = new GLTFLoader();
 
   const stageCenter = new THREE.Vector3(9.6, 0.11, -15.8);
   const lakeCenter = new THREE.Vector3(0.0, 0.08, -19.5);
@@ -753,13 +755,84 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
     fig.group.scale.setScalar(v.isChild ? 1.02 : 1.0);
     fig.group.lookAt(stageCenter.x, 0.10, stageCenter.z);
     root.add(fig.group);
-    spectators.push({ ...fig, baseY: 0.10, phase: idx * 0.9 });
+    spectators.push({ ...fig, baseY: 0.10, phase: idx * 0.9, modelKind: v.isChild ? 'child' : 'adult' });
+  });
+
+  // Blender 导出的冬日人物作为高细节替换层。程序化人物先立即显示，GLB 到达后无缝替换，
+  // 网络或静态托管异常时继续使用原有程序化模型。
+  // Blender 文件使用 Z-up，而导出脚本中的人物几何是按 Blender 的 Y 轴搭建的。
+  // glTF 加载后这会让人物沿深度方向躺倒。统一旋转到 Three.js 的 Y-up，
+  // 再按包围盒把脚底归零，保证站立模型与冰面贴合。
+  const normalizeBlenderModel = (model, kind) => {
+    if (kind !== 'winter' && kind !== 'phoenix') return;
+    model.rotation.x = Math.PI * 0.5;
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    if (!bounds.isEmpty()) {
+      model.position.y -= bounds.min.y;
+      model.position.x -= (bounds.min.x + bounds.max.x) * 0.5;
+    }
+  };
+
+  const replaceWithBlenderModel = (target, sourceScene, scale = 1, kind = 'winter') => {
+    if (!target || !sourceScene) return null;
+    const replacement = sourceScene.clone(true);
+    replacement.scale.setScalar(scale);
+    normalizeBlenderModel(replacement, kind);
+    replacement.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = false;
+        obj.receiveShadow = true;
+        if (obj.material) obj.material.needsUpdate = true;
+      }
+    });
+    target.clear();
+    target.add(replacement);
+    return replacement;
+  };
+
+  const loadBlenderAsset = (url, onReady) => {
+    blenderLoader.load(
+      url,
+      (gltf) => onReady(gltf.scene),
+      undefined,
+      (error) => console.warn(`[blender-assets] fallback to procedural model for ${url}`, error)
+    );
+  };
+
+  loadBlenderAsset('./models/winter-adult.glb', (adultModel) => {
+    spectators.filter((sp) => sp.modelKind === 'adult').forEach((sp) => {
+      sp.blenderModel = replaceWithBlenderModel(sp.group, adultModel, 1.0, 'winter');
+      sp.rightArm = null;
+      sp.sparklerTip = null;
+    });
+  });
+  loadBlenderAsset('./models/winter-child.glb', (childModel) => {
+    spectators.filter((sp) => sp.modelKind === 'child').forEach((sp) => {
+      sp.blenderModel = replaceWithBlenderModel(sp.group, childModel, 1.02, 'winter');
+      sp.rightArm = null;
+      sp.sparklerTip = null;
+    });
   });
 
   // 4. 中国景区特色「火凤凰伴飞」
   const phoenixRig = createFirePhoenix();
   phoenixRig.group.position.set(stageCenter.x, 8.2, stageCenter.z);
   root.add(phoenixRig.group);
+
+  // 景区伴飞凤凰也使用 Blender 导出的分层羽毛模型。保留程序化凤凰作为加载失败降级。
+  loadBlenderAsset('./models/phoenix.glb', (phoenixModel) => {
+    const replacement = replaceWithBlenderModel(phoenixRig.group, phoenixModel, 1.15, 'phoenix');
+    if (!replacement) return;
+    phoenixRig.leftWing = replacement.getObjectByName('Phoenix_Wing_L') || new THREE.Group();
+    phoenixRig.rightWing = replacement.getObjectByName('Phoenix_Wing_R') || new THREE.Group();
+    phoenixRig.tailPlumes = [];
+    replacement.traverse((child) => {
+      if (child.name && child.name.startsWith('Phoenix_Tail_')) {
+        phoenixRig.tailPlumes.push({ pivot: child, phase: Number(child.name.split('_').pop()) * 0.85 });
+      }
+    });
+  });
 
   // 5. 写实 4K 炽金打铁花 + 3段弯曲抛物线铁水流光弧（4800 粒子 + 14400 弯曲流光金丝）
   const MAX_IRON = 4800;

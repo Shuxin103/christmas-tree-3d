@@ -1005,6 +1005,7 @@ export function buildMountainFireworks(scene, sharedUniforms) {
   const tmpUp = new THREE.Vector3(0, 1, 0);
   const tmpFwd = new THREE.Vector3(0, 0, 1);
   const subBursts = [];
+  const crackleBursts = []; // 真实礼花弹末段的钛粉噼啪裂变星火
   const meteorStreams = []; // 浏阳「天空之门蓝色流星雨」持续倾泻瀑布队列
   const treeStreams = [];   // 浏阳「生命之树」流光垂柳枝冠瀑布队列
 
@@ -1029,6 +1030,20 @@ export function buildMountainFireworks(scene, sharedUniforms) {
     const palette = fwSpec.colors.map((hex) => new THREE.Color(hex));
     const pick = (i) => palette[i % palette.length];
     computeFacingBasis(center, cameraPos);
+
+    // 真实高空礼花会在外层星环展开后继续产生延迟裂变火星。
+    if (!fwSpec.style.startsWith('shape_')) {
+      const crackleCount = fwSpec.style.includes('yonshakudama') ? 3 : 2;
+      for (let i = 0; i < crackleCount; i++) {
+        const theta = (i / crackleCount) * Math.PI * 2 + Math.random() * 0.35;
+        const radius = fwSpec.style.includes('mega_') ? 8.0 + Math.random() * 8.0 : 4.5 + Math.random() * 3.5;
+        crackleBursts.push({
+          delay: 0.82 + i * 0.22 + Math.random() * 0.20,
+          pos: center.clone().add(new THREE.Vector3(Math.cos(theta) * radius, (Math.random() - 0.5) * radius * 0.45, Math.sin(theta) * radius * 0.32)),
+          color: fwSpec.colors[(i + 1) % fwSpec.colors.length],
+        });
+      }
+    }
 
     // 1. 高清萌系矢量造型烟花（Kitty、库洛米、玉桂狗、美乐蒂）
     if (fwSpec.style.startsWith('shape_')) {
@@ -1568,8 +1583,10 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       rk.age += dt;
       if (rk.age < 0) continue;
       const p = Math.min(1, rk.age / rk.duration);
-      const ease = 1 - Math.pow(1 - p, 2);
+      const ease = p * p * (3.0 - 2.0 * p);
       rPos.lerpVectors(rk.start, rk.target, ease);
+      // 火箭先抬升后减速进入引爆点，避免直线匀速穿过远山。
+      rPos.y += Math.sin(p * Math.PI) * 0.85;
 
       tmpCol.setHex(rk.fwSpec.colors[0] || 0xffe6a6);
       for (let k = 0; k < 3; k++) {
@@ -1638,6 +1655,35 @@ export function buildMountainFireworks(scene, sharedUniforms) {
         if (t >= 1) {
           cp.sprite.visible = false;
         }
+      }
+    }
+
+    // 延迟钛粉裂变星火，模拟真实礼花弹的末段噼啪闪烁
+    for (let i = crackleBursts.length - 1; i >= 0; i--) {
+      const cb = crackleBursts[i];
+      cb.delay -= dt;
+      if (cb.delay <= 0) {
+        const crackleColor = new THREE.Color(cb.color);
+        triggerFlash(cb.pos, cb.color, 3.6, 1.4, 0.16);
+        for (let k = 0; k < 34; k++) {
+          const az = Math.random() * Math.PI * 2;
+          const elev = (Math.random() - 0.5) * 0.9;
+          const sp = 3.6 + Math.random() * 5.5;
+          tmpVel.set(Math.cos(az) * sp, elev * sp + 1.2, Math.sin(az) * sp);
+          spawnParticle(
+            cb.pos,
+            tmpVel,
+            k % 4 === 0 ? new THREE.Color(0xfff7cf) : crackleColor,
+            0.72 + Math.random() * 0.55,
+            4.2 + Math.random() * 2.0,
+            0.90,
+            5.2,
+            1,
+            0.0,
+            new THREE.Color(0xffa84d)
+          );
+        }
+        crackleBursts.splice(i, 1);
       }
     }
 
