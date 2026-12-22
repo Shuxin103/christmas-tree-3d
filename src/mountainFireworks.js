@@ -1251,89 +1251,81 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return;
     }
 
-    // 1C. 中国浏阳 · 生命之树（真实浏阳「生命之树」：一棵参天的金树，
-    // 主干高耸、枝桠对称向外撑开，枝头垂下翡翠鎏金的柳瀑，像一棵开在夜空里的树）
+    // 1C. 中国浏阳 · 生命之树（真实浏阳花炮节的「参天大树」：
+    // 枝干舒展、绿叶婆娑像一棵棕榈，接着千发金色「羽毛」状焰火从树枝间喷涌而出，
+    // 与树冠交相辉映。所以这里不是一根直上直下的柱子，而是横向撑开的枝 + 枝上的金色羽毛。）
     if (fwSpec.style === 'liuyang_life_tree') {
-      const treeBase = new THREE.Vector3(center.x, center.y - 5.2, center.z);
-      triggerFlash(new THREE.Vector3(center.x, center.y + 0.2, center.z), 0xffd254, 24, 12, 0.72);
+      const treeBase = new THREE.Vector3(center.x, center.y - 4.6, center.z);
+      triggerFlash(new THREE.Vector3(center.x, center.y + 0.2, center.z), 0xffd254, 22, 12, 0.72);
       const colGold = new THREE.Color(0xffcf48);
       const colWarm = new THREE.Color(0xfff4c2);
       const colEmerald = new THREE.Color(0x3cf29c);
       const colCyan = new THREE.Color(0x42e4ff);
 
-      // 高耸鎏金树干：越往上越细，带一点呼吸般的明暗
-      for (let i = 0; i < 190; i++) {
-        const h = (i / 190) * 9.2;
-        const spread = Math.max(0.34, (1.0 - h / 9.2) * 1.8);
-        const tx = (Math.random() - 0.5) * spread * 2.0 + Math.sin(h * 0.62) * 0.42;
-        const tz = (Math.random() - 0.5) * 0.6;
+      // 树根与树干基座：矮而粗，撑住整棵树
+      for (let i = 0; i < 170; i++) {
+        const h = (i / 170) * 3.4;
+        const spread = Math.max(0.3, (1.0 - h / 3.4) * 1.5);
         const p = treeBase
           .clone()
-          .addScaledVector(tmpRight, tx)
+          .addScaledVector(tmpRight, (Math.random() - 0.5) * spread * 2.0)
           .addScaledVector(tmpUp, h)
-          .addScaledVector(tmpFwd, tz);
-        tmpVel.set((Math.random() - 0.5) * 0.32, 0.2, (Math.random() - 0.5) * 0.2);
-        // 树干要鲜明：加粗加亮，主干用炽白金，边缘用鎏金
-        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 5.2 + Math.random() * 0.9, 13.0, 0.85, 0.02, i % 6 === 0 ? 1 : 0, 1.0);
+          .addScaledVector(tmpFwd, (Math.random() - 0.5) * 0.7);
+        tmpVel.set((Math.random() - 0.5) * 0.4, 0.35, (Math.random() - 0.5) * 0.25);
+        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.6 + Math.random() * 0.8, 13.5, 0.85, 0.02, i % 5 === 0 ? 1 : 0, 1.0);
       }
 
-      // 对称枝桠：向外撑开后末端下垂（柳枝的弧）；主枝 14 条，之间再插一层短枝，树形才撑得开
+      // 主枝：像棕榈一样先向上外侧撑开，末端再垂下来
       const crownAnchors = [];
       const tipAnchors = [];
-      const boughAngles = [-2.62, -2.26, -1.9, -1.48, -1.06, -0.68, -0.36, 0.36, 0.68, 1.06, 1.48, 1.9, 2.26, 2.62];
+      const boughAngles = [-2.5, -2.12, -1.75, -1.36, -0.95, -0.55, -0.22, 0.22, 0.55, 0.95, 1.36, 1.75, 2.12, 2.5];
       boughAngles.forEach((ba, bi) => {
-        const len = 9.4 + (bi % 3) * 2.8;
+        const len = 12.5 + (bi % 3) * 3.4;
         const dirX = Math.sin(ba) * len;
-        const dirY = 6.8 + Math.cos(ba * 0.5) * 4.0;
-        const droop = Math.abs(ba) > 1.6 ? 2.6 : 1.0; // 越外侧越垂
-        // 短枝层：主枝之间再长一层短的，树冠才密
-        const shortB = ba + (bi % 2 === 0 ? 0.22 : -0.22);
-        for (let s = 1; s <= 34; s++) {
-          const frac = s / 20;
+        const dirY = 5.2 + Math.cos(ba * 0.5) * 4.6;
+        const droop = 3.4 + Math.abs(ba) * 1.5; // 越外侧越垂
+        for (let s = 1; s <= 26; s++) {
+          const frac = s / 26;
           const bx = dirX * frac;
-          // 枝线先上扬再下垂，末端垂得最厉害
-          const by = 5.6 + Math.sin(frac * Math.PI * 0.62) * (dirY - 4.6) - Math.pow(frac, 2.2) * droop;
-          const bz = (Math.random() - 0.5) * 1.2;
+          const by = 3.0 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
           const bp = treeBase
             .clone()
             .addScaledVector(tmpRight, bx)
             .addScaledVector(tmpUp, by)
-            .addScaledVector(tmpFwd, bz);
-          tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
-          const col = frac > 0.66 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
-          spawnParticle(bp, tmpVel, col, 4.8 + Math.random() * 0.9, 9.0, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
-          if (s === 34) tipAnchors.push(bp.clone());
-          if (s >= 20 && s % 2 === 0) crownAnchors.push(bp.clone());
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.4);
+          tmpVel.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.25, 0);
+          const col = frac > 0.72 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
+          spawnParticle(bp, tmpVel, col, 4.8 + Math.random() * 0.9, 11.0, 0.86, 0.05, s % 4 === 0 ? 1 : 0, 1.0);
+          if (s === 26) tipAnchors.push(bp.clone());
+          if (s >= 16 && s % 2 === 0) crownAnchors.push(bp.clone());
         }
-        const shortLen = len * 0.58;
-        const sdirX = Math.sin(shortB) * shortLen;
-        const sdirY = 6.0 + Math.cos(shortB * 0.5) * 3.2;
-        for (let s = 1; s <= 22; s++) {
-          const frac = s / 22;
-          const bx = sdirX * frac;
-          const by = 5.2 + Math.sin(frac * Math.PI * 0.62) * (sdirY - 4.4) - Math.pow(frac, 2.2) * (droop * 0.7);
-          const bp = treeBase
+
+        // 枝上的「金色羽毛」：从枝线往外喷出的细小金花，千发羽毛状
+        const featherDir = new THREE.Vector3(Math.sin(ba), Math.cos(ba) * 0.42 - 0.12, 0).normalize();
+        for (let k = 0; k < 46; k++) {
+          const along = Math.random();
+          const origin = treeBase
             .clone()
-            .addScaledVector(tmpRight, bx)
-            .addScaledVector(tmpUp, by)
-            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.0);
-          tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
-          const col = frac > 0.6 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
-          spawnParticle(bp, tmpVel, col, 4.6 + Math.random() * 0.9, 8.4, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
-          if (s >= 12 && s % 2 === 0) crownAnchors.push(bp.clone());
+            .addScaledVector(tmpRight, dirX * along)
+            .addScaledVector(tmpUp, 3.0 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.2);
+          tmpVel
+            .copy(featherDir)
+            .multiplyScalar(4.0 + Math.random() * 6.5)
+            .addScaledVector(tmpUp, -1.4 - Math.random() * 2.2);
+          spawnParticle(origin, tmpVel, k % 4 === 0 ? colWarm : colGold, 2.9 + Math.random() * 0.9, 9.5, 0.95, 1.9, k % 3 === 0 ? 1 : 0, 2.0);
         }
       });
 
-      // 树心的暖光：让树干的中心透出光
-      // 树心：一道贯穿上下的炽白亮柱，让树干在夜空里立得住
-      for (let i = 0; i < 210; i++) {
-        const p = treeBase.clone().addScaledVector(tmpUp, 0.8 + Math.random() * 8.6);
-        p.addScaledVector(tmpRight, (Math.random() - 0.5) * 0.5);
-        tmpVel.set((Math.random() - 0.5) * 0.35, 0.6 + Math.random() * 0.9, (Math.random() - 0.5) * 0.3);
-        spawnParticle(p, tmpVel, colWarm, 3.8 + Math.random() * 1.0, 11.5, 0.88, 0.55, 0, 1.0);
+      // 树心的暖光：让树心透出光
+      for (let i = 0; i < 150; i++) {
+        const p = treeBase.clone().addScaledVector(tmpUp, 0.6 + Math.random() * 4.2);
+        p.addScaledVector(tmpRight, (Math.random() - 0.5) * 1.1);
+        tmpVel.set((Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.3);
+        spawnParticle(p, tmpVel, colWarm, 3.4 + Math.random() * 0.9, 11.0, 0.88, 0.55, 0, 1.0);
       }
 
-      // 持续 3.4 秒的翡翠鎏金垂柳光瀑：枝头倾泻而下
+      // 垂柳光瀑：从枝头倾泻而下
       treeStreams.push({
         anchors: crownAnchors.concat(tipAnchors),
         age: 0,
@@ -1525,27 +1517,31 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
     // 7. 其他经典满屏巨幕（长冈黄金凤凰瀑布 / 悉尼彩虹巨幕 / 迪拜满天星 / 浏阳七彩祥云 / 巴黎巨幕爱心）
     if (fwSpec.style === 'mega_phoenix') {
-      // 长冈「復興祈願花火鳳凰」：一发大金球之后，是横跨整条信浓川（现场约 2 公里）的金色垂柳瀑。
-      // 和「鳳凰乱舞」的区别：这里是单发 + 漫天金丝雨，不是五连发锦火。
-      triggerFlash(center, 0xffd86b, 26, 13);
-      const branches = 40;
-      const perBranch = 12;
+      // 长冈「復興祈願花火鳳凰」：压轴的一整排同高烟花沿信浓川铺开约 2 公里，
+      // 层层叠叠铺满夜空，再落下一片金色垂柳。所以每一发都是中等大小的金菊，
+      // 连成一条横贯天空的金线，而不是一颗孤零零的大球。
+      const shellIdx = fwSpec.shellIdx ?? 0;
+      triggerFlash(center, 0xffd86b, 16, 9);
+      const branches = 30;
+      const perBranch = 10;
       for (let b = 0; b < branches; b++) {
-        const u = (b / branches) * Math.PI * 2 + Math.random() * 0.14;
-        const v = Math.acos(1 - 2 * ((b + 0.5) / branches));
-        const baseSp = 16.0 + Math.random() * 5.5;
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const baseSp = 12.5 + Math.random() * 4.0;
         for (let k = 0; k < perBranch; k++) {
           const sp = baseSp * (0.22 + (k / perBranch) * 0.9);
-          // 压扁成横向铺开，是「横跨天际」的观感；不给向上的速度，免得高处留残粒
-          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.85, Math.cos(v) * sp * 0.30, Math.sin(v) * Math.sin(u) * sp * 0.8);
-          spawnParticle(center, tmpVel, pick(k), 5.4 + Math.random() * 1.4, k === perBranch - 1 ? 16.5 : 10.8, 0.955, 4.1, k % 4 === 0 ? 1 : 0, 3.0);
+          // 压扁成横向铺开；不给向上的速度，免得高处留残粒
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.95, Math.cos(v) * sp * 0.34, Math.sin(v) * Math.sin(u) * sp * 0.85);
+          spawnParticle(center, tmpVel, pick(k), 5.0 + Math.random() * 1.3, 13.5, 0.955, 4.2, k % 4 === 0 ? 1 : 0, 3.0);
         }
       }
-      // 金色垂柳瀑：从冠顶倾泻而下的长金丝，重力大、寿命长、拖尾长
-      for (let i = 0; i < 460; i++) {
-        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 48, 7 + (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6));
-        tmpVel.set((Math.random() - 0.5) * 1.6, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 1.2);
-        spawnParticle(p, tmpVel, pick(i), 5.2 + Math.random() * 1.6, 12.5, 0.965, 3.5, i % 5 === 0 ? 1 : 0, 3.0);
+      // 金色垂柳瀑：只由中间那一发带下来（整片金雨，而不是每一发都下一场）
+      if (shellIdx === 6) {
+        for (let i = 0; i < 520; i++) {
+          const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 62, 6 + (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6));
+          tmpVel.set((Math.random() - 0.5) * 1.6, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 1.2);
+          spawnParticle(p, tmpVel, pick(i), 5.4 + Math.random() * 1.6, 12.5, 0.965, 3.6, i % 5 === 0 ? 1 : 0, 3.0);
+        }
       }
     } else if (fwSpec.style === 'mega_sydney') {
       // 悉尼跨年（海港大桥）：一层层多彩巨菊 + 金色垂柳，末段满屏齐射
@@ -1589,12 +1585,12 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           spawnParticle(center, tmpVel, k % 3 === 0 ? goldPale : gold, 3.9 + Math.random() * 1.1, k > 9 ? 17.5 : 12.5, 0.956, 2.9, k % 2, 2.0);
         }
       }
-      // 满天星：真实是塔身倾泻而下的「金雨」——从爆点向下散开、受重力下坠、越落越暗，
-      // 不是均匀铺在空中的星点，所以这里收窄范围、给足重力与寿命。
-      for (let i = 0; i < 1200; i++) {
-        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 34, 4 + Math.random() * 12, (Math.random() - 0.5) * 8));
-        tmpVel.set((Math.random() - 0.5) * 5.0, 0.4 - Math.random() * 2.2, (Math.random() - 0.5) * 2.4);
-        spawnParticle(p, tmpVel, i % 4 === 0 ? goldPale : gold, 2.6 + Math.random() * 1.2, 8.0, 0.968, 3.4, i % 9 === 0 ? 1 : 0, 2.0);
+      // 满天星：真实是哈利法塔顶端倾泻而下的「金雨」——一道竖着的金帘挂在塔身上，
+      // 受重力一路下坠、越落越暗、拖着长尾，所以范围要窄、起点要高、下坠要久。
+      for (let i = 0; i < 1500; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 15, 12 + Math.random() * 20, (Math.random() - 0.5) * 6));
+        tmpVel.set((Math.random() - 0.5) * 1.8, -2.6 - Math.random() * 4.2, (Math.random() - 0.5) * 1.2);
+        spawnParticle(p, tmpVel, i % 4 === 0 ? goldPale : gold, 4.6 + Math.random() * 1.8, 9.0, 0.972, 2.1, i % 13 === 0 ? 1 : 0, 3.0);
       }
     } else if (fwSpec.style === 'mega_liuyang') {
       // 浏阳「七彩祥云」：真实产品是「彩烟 + 白闪」复合技术——高空绽出云雾状造型，
@@ -1696,13 +1692,20 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
     // 满屏多发齐射：日本长冈黄金凤凰（3发横跨天际） / 鸿巢鳳凰乱舞（5发极速狂舞连射！） / 美国梅西独立日（3发红白蓝驳船齐射）
     if (fwSpec.style === 'mega_phoenix') {
-      // 长岡「復興祈願花火鳳凰」：三发同一高度横向铺开（现场横跨约 2 公里），
-      // 高度一致才不会在更高处留下零散粒子。
-      const xs = [-19.0, 0.0, 19.0];
+      // 长岡「復興祈願花火鳳凰」：一整排同高烟花沿信浓川铺开约 2 公里，
+      // 几乎同时绽开，连成一条横贯天空的金线（金雨由中间那一发带下来）。
+      const xs = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30];
       xs.forEach((tx, idx) => {
-        const start = new THREE.Vector3(tx + (Math.random() - 0.5) * 3, 9.0, -34 - Math.random() * 3);
-        const target = new THREE.Vector3(tx, 15.6 + Math.random() * 0.5, -31.5);
-        rockets.push({ start, target, age: -idx * 0.18, duration: 0.88 + Math.random() * 0.2, fwSpec, onBurst: idx === 1 ? cb : null });
+        const start = new THREE.Vector3(tx + (Math.random() - 0.5) * 2.0, 8.0, -35);
+        const target = new THREE.Vector3(tx, 15.2 + Math.random() * 0.4, -31.5);
+        rockets.push({
+          start,
+          target,
+          age: -idx * 0.055,
+          duration: 0.9 + Math.random() * 0.16,
+          fwSpec: { ...fwSpec, shellIdx: idx },
+          onBurst: idx === 6 ? cb : null,
+        });
       });
       return fwSpec;
     }
