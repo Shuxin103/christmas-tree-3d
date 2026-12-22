@@ -109,6 +109,114 @@ export const FIREWORK_CATALOG = [
 
   // 三、日韩美及世界满屏 / 超大范围著名烟花
   {
+    id: 'japan_torii_gate',
+    category: 'world',
+    icon: '⛩️',
+    shortName: '鸟居花火',
+    name: '日本大井町 · 神社例大祭鸟居型造型花火',
+    style: 'japan_torii_gate',
+    colors: [0xe03b2f, 0xffc857, 0xffffff, 0xff8a5c],
+  },
+  {
+    id: 'australia_balloon',
+    category: 'world',
+    icon: '🎈',
+    shortName: '气球型花火',
+    name: '澳洲 · 巨型气球型焰火带尾迹升空',
+    style: 'australia_balloon',
+    colors: [0xff4d6d, 0xffe066, 0xffffff, 0x6ee7ff],
+  },
+  {
+    id: 'japan_sumida_giant',
+    category: 'world',
+    icon: '🌸',
+    shortName: '隅田川巨菊',
+    name: '日本东京 · 隅田川花火大会满河巨菊',
+    style: 'japan_sumida_giant',
+    colors: [0xfff3c4, 0xffd166, 0xff6b9d, 0xffffff],
+  },
+  {
+    id: 'japan_suwa_lake_stars',
+    category: 'world',
+    icon: '💧',
+    shortName: '诹访湖星雷',
+    name: '日本长野 · 诹访湖祭湖上花火水上星雷',
+    style: 'japan_suwa_lake_stars',
+    colors: [0xffffff, 0x9cf0ff, 0xffe066, 0xbfe9ff],
+  },
+  {
+    id: 'japan_adachi_gold',
+    category: 'world',
+    icon: '🏙️',
+    shortName: '足立金雨',
+    name: '日本东京 · 足立花火大会黄金连发',
+    style: 'japan_adachi_gold',
+    colors: [0xffd166, 0xfff3c4, 0xffa94d, 0xffffff],
+  },
+  {
+    id: 'japan_atami_niagara',
+    category: 'world',
+    icon: '🌊',
+    shortName: '空中尼加拉',
+    name: '日本静冈 · 热海海上花火大会空中尼加拉瀑布',
+    style: 'japan_atami_niagara',
+    colors: [0xfff6d8, 0xffd166, 0xffa94d, 0xffffff],
+  },
+  {
+    id: 'japan_kamakura_ice',
+    category: 'world',
+    icon: '🧊',
+    shortName: '雪原倒影',
+    name: '日本神奈川 · 镰仓花火大会水面爆破雪原倒影',
+    style: 'japan_kamakura_ice',
+    colors: [0xbfe9ff, 0xffffff, 0x8ecae6, 0xffe066],
+  },
+  {
+    id: 'japan_kanmon_dual',
+    category: 'world',
+    icon: '⚓',
+    shortName: '关门双影',
+    name: '日本山口 · 关门海峡花火大会两岸双重光影',
+    style: 'japan_kanmon_dual',
+    colors: [0xffffff, 0xffd166, 0x6ee7ff, 0xff8fa3],
+  },
+  {
+    id: 'japan_ogiri_enshatsu',
+    category: 'world',
+    icon: '🎆',
+    shortName: '大曲长排连发',
+    name: '日本秋田 · 大曲全国花火竞技大会长排连发',
+    style: 'japan_ogiri_enshatsu',
+    colors: [0xffd166, 0xffffff, 0xff6b6b, 0x8ecae6],
+  },
+  {
+    id: 'japan_tsuchiura_lightfall',
+    category: 'world',
+    icon: '🌊',
+    shortName: '土浦光之瀑布',
+    name: '日本茨城 · 土浦全国花火竞技大会光之瀑布',
+    style: 'japan_tsuchiura_lightfall',
+    colors: [0xffe066, 0xfff8e6, 0xffa94d, 0xffffff],
+  },
+  {
+    id: 'china_national_matrix',
+    category: 'china',
+    icon: '🎊',
+    shortName: '礼花弹矩阵',
+    name: '中国 · 阅兵式礼花弹矩阵齐射',
+    style: 'china_national_matrix',
+    colors: [0xff4d4d, 0xffd166, 0xffffff, 0x4cc9f0],
+  },
+  {
+    id: 'hk_victoria_harbour',
+    category: 'world',
+    icon: '🌃',
+    shortName: '维港双岸',
+    name: '中国香港 · 维港两岸跨年烟花',
+    style: 'hk_victoria_harbour',
+    colors: [0xffffff, 0xffd166, 0xff6b9d, 0x6ee7ff],
+  },
+  {
     id: 'japan_yonshakudama',
     category: 'world',
     icon: '🌕',
@@ -1523,6 +1631,327 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return;
     }
 
+    // 1E. 日本秋田 · 大曲全国花火竞技大会「大会提供花火」：沿河岸排成一列的长排连发
+    if (fwSpec.style === 'japan_ogiri_enshatsu') {
+      const colRed = new THREE.Color(0xff5c5c);
+      const colGold = new THREE.Color(0xffd166);
+      const colWhite = new THREE.Color(0xfff6e0);
+      const colBlue = new THREE.Color(0x8ecae6);
+      for (let i = 0; i < 90; i++) {
+        const a = (i / 90) * Math.PI * 2 + Math.random() * 0.12;
+        const sp = 6.4 + Math.random() * 2.2;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.62 + 0.9, Math.sin(a) * sp * 0.42);
+        const col = i % 6 === 0 ? colWhite : i % 4 === 0 ? colBlue : i % 5 === 0 ? colRed : colGold;
+        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 7 === 0 ? 1 : 0, 2.0);
+      }
+      triggerFlash(center, 0xffdca8, 7, 4.5, 0.3);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1F. 日本茨城 · 土浦全国花火竞技大会「光之瀑布」：每分钟近百发的密集连射
+    if (fwSpec.style === 'japan_tsuchiura_lightfall') {
+      const colGold = new THREE.Color(0xffe066);
+      const colWhite = new THREE.Color(0xfff8e6);
+      const colAmber = new THREE.Color(0xffa94d);
+      for (let i = 0; i < 58; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 3.6 + Math.random() * 2.4;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.72 - 1.4, Math.sin(a) * sp * 0.5);
+        const col = i % 4 === 0 ? colWhite : i % 3 === 0 ? colAmber : colGold;
+        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.6, 10.5, 0.958, 2.7, 0, 3.0);
+      }
+      triggerFlash(center, 0xfff0c0, 6, 3.6, 0.26);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1G. 中国 · 阅兵式礼花弹矩阵：地面多发同时齐射，排成规则点阵穹顶
+    if (fwSpec.style === 'china_national_matrix') {
+      const colRed = new THREE.Color(0xff4d4d);
+      const colGold = new THREE.Color(0xffd166);
+      const colWhite = new THREE.Color(0xffffff);
+      const colCyan = new THREE.Color(0x4cc9f0);
+      for (let i = 0; i < 46; i++) {
+        const a = (i / 46) * Math.PI * 2 + Math.random() * 0.1;
+        const sp = 2.9 + Math.random() * 1.1;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.78 + 0.4, Math.sin(a) * sp * 0.45);
+        const col = i % 5 === 0 ? colWhite : i % 4 === 0 ? colCyan : i % 7 === 0 ? colRed : colGold;
+        spawnParticle(center, tmpVel, col, 2.8 + Math.random() * 0.6, 13.0, 0.962, 1.8, i % 6 === 0 ? 1 : 0, 2.0);
+      }
+      triggerFlash(center, 0xffe6b0, 8, 5.5, 0.3);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1H. 中国香港 · 维港两岸跨年：两岸同时绽放的对称光瀑
+    if (fwSpec.style === 'hk_victoria_harbour') {
+      const colWhite = new THREE.Color(0xffffff);
+      const colGold = new THREE.Color(0xffd166);
+      const colPink = new THREE.Color(0xff6b9d);
+      const colCyan = new THREE.Color(0x6ee7ff);
+      for (let i = 0; i < 58; i++) {
+        const a = (i / 58) * Math.PI * 2 + Math.random() * 0.12;
+        const sp = 6.0 + Math.random() * 2.4;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.66 + 0.8, Math.sin(a) * sp * 0.45);
+        const col = i % 6 === 0 ? colCyan : i % 5 === 0 ? colPink : i % 7 === 0 ? colWhite : colGold;
+        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+      }
+      triggerFlash(center, 0xfff0f6, 8, 5, 0.3);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1I. 日本大井町 · 神社例大祭「鸟居」型造型花火：两柱 + 上翘笠木，逐段点亮
+    if (fwSpec.style === 'japan_torii_gate') {
+      const colVermilion = new THREE.Color(0xe03b2f);
+      const colGold = new THREE.Color(0xffc857);
+      const colPale = new THREE.Color(0xfff6e0);
+      const reveal = [];
+      const pillarX = 5.0;
+      const baseY = center.y - 7.6;
+      const topY = center.y - 0.4;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          const y = baseY + (topY - baseY) * t;
+          for (let k = 0; k < 3; k++) {
+            const p = new THREE.Vector3(
+              center.x + side * pillarX + (Math.random() - 0.5) * 0.34,
+              y,
+              center.z + (Math.random() - 0.5) * 0.9
+            );
+            reveal.push({ p, col: k === 1 ? colPale : colVermilion, delay: 0.2 + t * 1.15 + (side > 0 ? 0.07 : 0), life: 5.6, size: 15.0 });
+          }
+        }
+      }
+      // 笠木：两端微微上翘的横梁
+      for (let i = 0; i <= 26; i++) {
+        const u = i / 26;
+        const x = (u - 0.5) * 2 * (pillarX + 1.9);
+        const y = topY + Math.pow(Math.abs(u - 0.5) * 2, 2.4) * 1.15;
+        for (let k = 0; k < 2; k++) {
+          const p = new THREE.Vector3(center.x + x + (Math.random() - 0.5) * 0.3, y, center.z + (Math.random() - 0.5) * 0.9);
+          reveal.push({ p, col: k === 0 ? colGold : colVermilion, delay: 1.4 + u * 0.5, life: 5.6, size: 14.0 });
+        }
+      }
+      // 额束：中央一小段横木
+      for (let i = 0; i <= 8; i++) {
+        const u = i / 8;
+        const p = new THREE.Vector3(center.x + (u - 0.5) * 3.0, topY - 1.6, center.z + (Math.random() - 0.5) * 0.7);
+        reveal.push({ p, col: colPale, delay: 1.55 + u * 0.22, life: 5.6, size: 13.0 });
+      }
+      reveal.sort((a, b) => a.delay - b.delay);
+      for (const it of reveal) {
+        it.from = it.p.clone();
+        it.flight = 0.01;
+      }
+      droneReveals.push({ items: reveal, age: 0, index: 0, flying: [], landed: 0 });
+      triggerFlash(new THREE.Vector3(center.x, topY, center.z), 0xffd9a0, 11, 5, 0.5, false, 0.6);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1J. 澳洲 · 巨型气球型焰火：球体缓缓浮空，到顶炸开并垂下长尾
+    if (fwSpec.style === 'australia_balloon') {
+      const colRed = new THREE.Color(0xff4d6d);
+      const colGold = new THREE.Color(0xffe066);
+      const colPale = new THREE.Color(0xffffff);
+      const colCyan = new THREE.Color(0x6ee7ff);
+      // 球体：低重力靠浮力持续上升，到顶后散开
+      for (let i = 0; i < 84; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.pow(Math.random(), 0.38) * 3.4;
+        const p = new THREE.Vector3(
+          center.x + Math.cos(a) * rr,
+          center.y + Math.sin(a) * rr * 0.85,
+          center.z + (Math.random() - 0.5) * 2.6
+        );
+        tmpVel.set((Math.random() - 0.5) * 0.5, 1.3 + Math.random() * 0.9, (Math.random() - 0.5) * 0.4);
+        const col = i % 5 === 0 ? colPale : i % 4 === 0 ? colCyan : i % 3 === 0 ? colGold : colRed;
+        spawnParticle(p, tmpVel, col, 4.6 + Math.random() * 0.8, 17.0, 0.985, -0.5, 0, 0.0);
+      }
+      // 竖直尾迹：从地面一路串上去
+      for (let i = 0; i < 62; i++) {
+        const p = new THREE.Vector3(
+          center.x + (Math.random() - 0.5) * 0.9,
+          center.y - 1.0 - Math.random() * 6.0,
+          center.z + (Math.random() - 0.5) * 0.8
+        );
+        tmpVel.set(0, 2.6 + Math.random() * 1.0, 0);
+        spawnParticle(p, tmpVel, i % 3 === 0 ? colGold : colPale, 2.4 + Math.random() * 0.6, 10.5, 0.965, 0.6, 0, 0.0);
+      }
+      triggerFlash(center, 0xffd0d8, 9, 5, 0.4, false, 0.6);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1K. 日本东京 · 隅田川花火大会满河巨菊：一朵巨大而缓慢垂落的菊
+    if (fwSpec.style === 'japan_sumida_giant') {
+      const colGold = new THREE.Color(0xffd166);
+      const colPale = new THREE.Color(0xfff3c4);
+      const colPink = new THREE.Color(0xff6b9d);
+      for (let i = 0; i < 240; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const u = Math.acos(1 - 2 * Math.random());
+        const sp = 12.6 + Math.random() * 2.2;
+        tmpVel.set(Math.sin(u) * Math.cos(a) * sp, Math.cos(u) * sp * 0.92, Math.sin(u) * Math.sin(a) * sp * 0.55);
+        const col = i % 11 === 0 ? colPink : i % 4 === 0 ? colPale : colGold;
+        spawnParticle(center, tmpVel, col, 4.8 + Math.random() * 0.8, 13.0, 0.972, 1.9, i % 8 === 0 ? 1 : 0, 2.0);
+      }
+      triggerFlash(center, 0xfff0c0, 12, 7, 0.36);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1L. 日本长野 · 诹访湖祭湖上花火「水上星雷」：贴着湖面一字排开的小型爆花
+    if (fwSpec.style === 'japan_suwa_lake_stars') {
+      const colPale = new THREE.Color(0xffffff);
+      const colCyan = new THREE.Color(0x9cf0ff);
+      const colGold = new THREE.Color(0xffe066);
+      for (let i = 0; i < 56; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 3.2 + Math.random() * 2.2;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.85 + 0.6, Math.sin(a) * sp * 0.5);
+        const col = i % 5 === 0 ? colCyan : i % 4 === 0 ? colGold : colPale;
+        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.5, 11.0, 0.958, 2.8, 0, 3.0);
+      }
+      // 贴水的白色水柱
+      for (let i = 0; i < 22; i++) {
+        const p = new THREE.Vector3(center.x + (Math.random() - 0.5) * 2.2, center.y - 0.6, center.z + (Math.random() - 0.5) * 1.4);
+        tmpVel.set((Math.random() - 0.5) * 1.2, 5.2 + Math.random() * 2.4, (Math.random() - 0.5) * 0.6);
+        spawnParticle(p, tmpVel, colPale, 1.2 + Math.random() * 0.4, 9.5, 0.955, 1.4, 0, 3.0);
+      }
+      triggerFlash(center, 0xdff6ff, 6, 3.4, 0.26);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1M. 日本东京 · 足立花火大会黄金连发：一次大爆后持续倾泻的金柳
+    if (fwSpec.style === 'japan_adachi_gold') {
+      const colGold = new THREE.Color(0xffd166);
+      const colPale = new THREE.Color(0xfff3c4);
+      const colAmber = new THREE.Color(0xffa94d);
+      for (let i = 0; i < 96; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 7.2 + Math.random() * 2.6;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.66 + 0.8, Math.sin(a) * sp * 0.45);
+        const col = i % 6 === 0 ? colPale : i % 5 === 0 ? colAmber : colGold;
+        spawnParticle(center, tmpVel, col, 3.4 + Math.random() * 0.7, 13.0, 0.968, 1.9, i % 6 === 0 ? 1 : 0, 2.0);
+      }
+      // 持续倾泻的金色雨帘
+      const anchors = [];
+      for (let i = 0; i < 46; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.pow(Math.random(), 0.5) * 9.0;
+        anchors.push(new THREE.Vector3(center.x + Math.cos(a) * rr, center.y + Math.sin(a) * rr * 0.7, center.z + (Math.random() - 0.5) * 3.0));
+      }
+      treeStreams.push({
+        anchors,
+        age: 0,
+        duration: 4.4,
+        rate: 90,
+        fallMin: 2.0,
+        fallMax: 4.2,
+        size: 10.5,
+        kind: 2.0,
+        life: 2.8,
+        colors: [0xffd166, 0xfff3c4, 0xffa94d],
+      });
+      triggerFlash(center, 0xfff0c0, 10, 6, 0.36);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1N. 日本静冈 · 热海海上花火大会「空中尼加拉」：宽幅金帘从高空一路泄落
+    if (fwSpec.style === 'japan_atami_niagara') {
+      const colPale = new THREE.Color(0xfff6d8);
+      const colGold = new THREE.Color(0xffd166);
+      const colAmber = new THREE.Color(0xffa94d);
+      // 宽幕：横向铺开的一道帘子，带向下的初速与长垂尾
+      for (let i = 0; i < 150; i++) {
+        const u = (i / 150) * 2 - 1;
+        const p = new THREE.Vector3(
+          center.x + u * 13.5 + (Math.random() - 0.5) * 0.8,
+          center.y + (Math.random() - 0.5) * 1.6,
+          center.z + (Math.random() - 0.5) * 2.2
+        );
+        tmpVel.set(u * 1.1, -1.2 - Math.random() * 1.4, (Math.random() - 0.5) * 0.6);
+        const col = i % 5 === 0 ? colAmber : i % 4 === 0 ? colPale : colGold;
+        spawnParticle(p, tmpVel, col, 3.6 + Math.random() * 1.0, 12.5, 0.975, 2.1, i % 7 === 0 ? 1 : 0, 3.0);
+      }
+      const anchors = [];
+      for (let i = 0; i < 54; i++) {
+        const u = Math.random() * 2 - 1;
+        anchors.push(new THREE.Vector3(center.x + u * 13.0, center.y + (Math.random() - 0.5) * 1.2, center.z + (Math.random() - 0.5) * 2.0));
+      }
+      treeStreams.push({
+        anchors,
+        age: 0,
+        duration: 4.0,
+        rate: 110,
+        fallMin: 2.4,
+        fallMax: 5.0,
+        size: 11.0,
+        kind: 3.0,
+        life: 3.0,
+        colors: [0xfff6d8, 0xffd166, 0xffa94d],
+      });
+      triggerFlash(center, 0xfff0c0, 13, 7, 0.4);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1O. 日本神奈川 · 镰仓花火大会「水面爆破」：雪原上炸开并映出倒影
+    if (fwSpec.style === 'japan_kamakura_ice') {
+      const colPale = new THREE.Color(0xffffff);
+      const colIce = new THREE.Color(0xbfe9ff);
+      const colCyan = new THREE.Color(0x8ecae6);
+      const colGold = new THREE.Color(0xffe066);
+      const groundY = 9.4; // 雪地平面（抬高到山脊上方，倒影才看得见）
+      for (let i = 0; i < 84; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 5.4 + Math.random() * 2.4;
+        const vy = Math.sin(a) * sp * 0.7 + 1.2;
+        tmpVel.set(Math.cos(a) * sp, vy, Math.sin(a) * sp * 0.5);
+        const col = i % 5 === 0 ? colGold : i % 4 === 0 ? colCyan : colPale;
+        spawnParticle(center, tmpVel, col, 2.6 + Math.random() * 0.6, 12.0, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+        // 倒影：关于雪地平面对称
+        if (i % 3 < 1) {
+          const mir = center.clone();
+          mir.y = 2 * groundY - (center.y + vy * 0.6);
+          tmpVel.set(Math.cos(a) * sp * 0.8, -Math.abs(vy) * 0.7, Math.sin(a) * sp * 0.4);
+          spawnParticle(mir, tmpVel, i % 3 === 0 ? colPale : colIce, 2.4 + Math.random() * 0.5, 14.5, 0.962, 1.9, 0, 2.0);
+        }
+      }
+      // 雪地上的一层水光
+      for (let i = 0; i < 8; i++) {
+        const p = new THREE.Vector3(center.x + (Math.random() - 0.5) * 9.0, groundY + 0.6, center.z + (Math.random() - 0.5) * 4.0);
+        spawnCloudPuff(p, new THREE.Vector3(0, 0.12, 0), 0x8ecae6, 2.6, 7.2, 3.2, 0.14);
+      }
+      triggerFlash(center, 0xdff6ff, 9, 5, 0.36);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1P. 日本山口 · 关门海峡花火大会「双重光影」：两岸同时绽放的镜像烟花
+    if (fwSpec.style === 'japan_kanmon_dual') {
+      const colPale = new THREE.Color(0xffffff);
+      const colGold = new THREE.Color(0xffd166);
+      const colCyan = new THREE.Color(0x6ee7ff);
+      const colRose = new THREE.Color(0xff8fa3);
+      for (let i = 0; i < 82; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 6.6 + Math.random() * 2.6;
+        tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.68 + 0.9, Math.sin(a) * sp * 0.48);
+        const col = i % 6 === 0 ? colCyan : i % 5 === 0 ? colRose : i % 7 === 0 ? colPale : colGold;
+        spawnParticle(center, tmpVel, col, 3.0 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+      }
+      triggerFlash(center, 0xfff2f6, 10, 6, 0.34);
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
     // 2. 中国浏阳 · 天空之门蓝色流星雨（真实天空剧院巨型发光方拱门框 + 倾泻全屏克莱因蓝流星大瀑布！）
     if (fwSpec.style === 'liuyang_blue_meteor') {
       const gateCenter = new THREE.Vector3(0, 17.5, -30.5);
@@ -1919,6 +2348,137 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return fwSpec;
     }
 
+    // 大曲「大会提供花火」：沿一条横线排成一列，依次升空的长排连发
+    if (fwSpec.style === 'japan_ogiri_enshatsu') {
+      const n = 11;
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const tx = (u - 0.5) * 24.0;
+        const ty = 18.0 + Math.sin(u * Math.PI) * 1.2;
+        rockets.push({
+          start: new THREE.Vector3(tx + (Math.random() - 0.5) * 1.0, Math.min(11.5, anchor.y), -30.5),
+          target: new THREE.Vector3(tx, ty, -30.5),
+          age: -i * 0.13,
+          duration: 0.9 + Math.random() * 0.2,
+          fwSpec,
+          onBurst: i === 0 ? cb : null,
+        });
+      }
+      return fwSpec;
+    }
+
+    // 土浦「光之瀑布」：近乎每分钟百发的密集连射，从高处一路铺满
+    if (fwSpec.style === 'japan_tsuchiura_lightfall') {
+      const n = 22;
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const tx = (u - 0.5) * 22.0 + (Math.random() - 0.5) * 1.6;
+        const ty = 17.6 + Math.sin(u * Math.PI) * 2.4 + (Math.random() - 0.5) * 1.2;
+        rockets.push({
+          start: new THREE.Vector3(tx + (Math.random() - 0.5) * 1.2, Math.min(11.5, anchor.y), -30.5),
+          target: new THREE.Vector3(tx, ty, -30.5),
+          age: -i * 0.075,
+          duration: 0.88 + Math.random() * 0.18,
+          fwSpec,
+          onBurst: i === 0 ? cb : null,
+        });
+      }
+      return fwSpec;
+    }
+
+    // 阅兵式礼花弹矩阵：三行五列同时齐射，规则点阵直上直落
+    if (fwSpec.style === 'china_national_matrix') {
+      const cols = 5;
+      const rows = 3;
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tx = (c - (cols - 1) / 2) * 5.6 + (r - 1) * 0.7;
+          const ty = 16.6 + r * 1.9;
+          rockets.push({
+            start: new THREE.Vector3(tx + (Math.random() - 0.5) * 0.6, Math.min(11.5, anchor.y), -30.5),
+            target: new THREE.Vector3(tx, ty, -30.5),
+            age: 0,
+            duration: 0.92 + Math.random() * 0.16,
+            fwSpec,
+            onBurst: r === 0 && c === 0 ? cb : null,
+          });
+        }
+      }
+      return fwSpec;
+    }
+
+    // 维港两岸：左右两岸对称同时绽放
+    if (fwSpec.style === 'hk_victoria_harbour') {
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let side = -1; side <= 1; side += 2) {
+        for (let i = 0; i < 6; i++) {
+          const u = i / 5;
+          const tx = side * (9.0 + u * 7.0);
+          const ty = 15.6 + u * 2.8 + (Math.random() - 0.5) * 0.6;
+          rockets.push({
+            start: new THREE.Vector3(tx + (Math.random() - 0.5) * 1.0, Math.min(11.5, anchor.y), -30.5),
+            target: new THREE.Vector3(tx, ty, -30.5),
+            age: -i * 0.11,
+            duration: 0.9 + Math.random() * 0.2,
+            fwSpec,
+            onBurst: side === -1 && i === 0 ? cb : null,
+          });
+        }
+      }
+      return fwSpec;
+    }
+
+    // 诹访湖「水上星雷」：贴着湖面一字排开的小型爆花
+    if (fwSpec.style === 'japan_suwa_lake_stars') {
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let i = 0; i < 5; i++) {
+        const u = i / 4;
+        const tx = (u - 0.5) * 26.0;
+        const ty = 13.6 + Math.sin(u * Math.PI) * 1.4;
+        rockets.push({
+          start: new THREE.Vector3(tx + (Math.random() - 0.5) * 0.8, Math.min(11.5, anchor.y), -30.5),
+          target: new THREE.Vector3(tx, ty, -30.5),
+          age: -i * 0.13,
+          duration: 0.9 + Math.random() * 0.2,
+          fwSpec,
+          onBurst: i === 0 ? cb : null,
+        });
+      }
+      return fwSpec;
+    }
+
+    // 关门海峡「双重光影」：两岸同时绽放 + 中央巨菊
+    if (fwSpec.style === 'japan_kanmon_dual') {
+      const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
+      for (let side = -1; side <= 1; side += 2) {
+        for (let i = 0; i < 5; i++) {
+          const u = i / 4;
+          const tx = side * (8.4 + u * 7.2);
+          const ty = 15.4 + u * 2.8 + (Math.random() - 0.5) * 0.6;
+          rockets.push({
+            start: new THREE.Vector3(tx + (Math.random() - 0.5) * 0.9, Math.min(11.5, anchor.y), -30.5),
+            target: new THREE.Vector3(tx, ty, -30.5),
+            age: -i * 0.1,
+            duration: 0.9 + Math.random() * 0.2,
+            fwSpec,
+            onBurst: side === -1 && i === 0 ? cb : null,
+          });
+        }
+      }
+      rockets.push({
+        start: new THREE.Vector3(0, Math.min(11.5, anchor.y), -30.5),
+        target: new THREE.Vector3(0, 18.4, -30.5),
+        age: -0.62,
+        duration: 0.95,
+        fwSpec,
+        onBurst: null,
+      });
+      return fwSpec;
+    }
+
     if (isSenrin(fwSpec.style)) {
       // 手动预览优先，避免上次的自动倒计时紧接着覆盖主爆。
       const emerald = fwSpec.style === 'mega_emerald_cluster';
@@ -1983,6 +2543,47 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       targetX = (Math.random() - 0.5) * 18.0;
       targetY = 16.5 + Math.random() * 2.2;
       targetZ = -30.5 - Math.random() * 3.5;
+    }
+
+    // 新增款式各自的落位（放在原落点链之后，避免被其 else 覆盖）
+    if (fwSpec.style === 'japan_torii_gate') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (13.5 + Math.random() * 2.0);
+      targetY = 18.5 + (Math.random() - 0.5) * 0.6;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.2;
+    } else if (fwSpec.style === 'australia_balloon') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (11.5 + Math.random() * 2.4);
+      targetY = 9.4 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.6 + (Math.random() - 0.5) * 1.4;
+    } else if (fwSpec.style === 'japan_sumida_giant') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (12.0 + Math.random() * 2.6);
+      targetY = 17.4 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.4;
+    } else if (fwSpec.style === 'japan_suwa_lake_stars') {
+      targetX = 0;
+      targetY = 13.6;
+      targetZ = -30.5;
+    } else if (fwSpec.style === 'japan_adachi_gold') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (9.5 + Math.random() * 2.4);
+      targetY = 16.6 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.4;
+    } else if (fwSpec.style === 'japan_atami_niagara') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (6.5 + Math.random() * 2.0);
+      targetY = 17.6 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.2;
+    } else if (fwSpec.style === 'japan_kamakura_ice') {
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      targetX = sd * (11.5 + Math.random() * 2.4);
+      targetY = 13.6 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.6 + (Math.random() - 0.5) * 1.4;
+    } else if (fwSpec.style === 'japan_kanmon_dual') {
+      targetX = (Math.random() - 0.5) * 4.0;
+      targetY = 16.0 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.2;
     }
 
     const anchor = launchAnchors[Math.floor(Math.random() * launchAnchors.length)];
