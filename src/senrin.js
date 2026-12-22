@@ -318,7 +318,8 @@ export function createSenrin(root, triggerFlash, triggerSkyWash, spawnPyroSmoke)
         x,
         y;
       for (let j = 0; j < 28; j++) {
-        const u = rand(-0.89, 0.89) * halfX;
+        // 这一发从左上角升空、炸开，所以只铺左半边；右半边要热闹必须中间另发一发
+        const u = -Math.abs(rand(-0.89, 0.89)) * halfX;
         const h = rand(-0.27, 0.206) * halfY;
         if (Math.abs(u) < Math.max(halfX * 0.095, 2.6)) continue;
         let nearest = Infinity;
