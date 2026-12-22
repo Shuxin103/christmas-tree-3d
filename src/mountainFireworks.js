@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import { createSenrin, isSenrin, planEmerald, planSenrin } from './senrin.js';
 
 /**
  * 远方覆雪群山 + 4K 高清自动烟花燃放引擎：
  * - 远景环绕群山山脊（无点击交互，纯净冬夜雪山）
  * - 支持在控制台自由切换烟花种类与燃放频率，自动升空并绽放
- * - 包含三大系列共 16 款高清烟花：
+ * - 包含三大系列共 18 款高清烟花：
  *   1) 萌系高清造型：Hello Kitty、库洛米、玉桂狗、美乐蒂
- *   2) 中国浏阳名品：蓝色凤凰、天空之门蓝色流星雨、生命之树、七彩祥云
- *   3) 日韩美及世界满屏巨幕：日本四尺玉、日本鸿巢鳳凰乱舞、日本长冈黄金凤凰瀑布、
+ *   2) 中国浏阳名品：蓝色凤凰、天空之门蓝色流星雨、生命之树、七彩祥云、翠闪千轮满天菊
+ *   3) 日韩美及世界满屏巨幕：日本四尺玉、日本千轮金冠垂金雨、日本鸿巢鳳凰乱舞、日本长冈黄金凤凰瀑布、
  *      韩国首尔汉江世界烟花金瀑、美国纽约梅西独立日狂潮、悉尼彩虹巨幕、迪拜满天星、巴黎巨幕爱心
  */
 
@@ -87,6 +88,15 @@ export const FIREWORK_CATALOG = [
     style: 'mega_liuyang',
     colors: [0xff4b8b, 0xffb845, 0x56f0a5, 0x4bc8ff, 0xc36eff],
   },
+  {
+    id: 'china_emerald_cluster',
+    category: 'china',
+    icon: '💚',
+    shortName: '翠闪千轮',
+    name: '中式巨幕 · 翠闪核爆千轮满天菊',
+    style: 'mega_emerald_cluster',
+    colors: [0x3eff96, 0xfff3e0, 0xffb86c, 0xffc8d6, 0x9c4a1a],
+  },
 
   // 三、日韩美及世界满屏 / 超大范围著名烟花
   {
@@ -97,6 +107,15 @@ export const FIREWORK_CATALOG = [
     name: '日本片贝/鸿巢 · 世界之最四尺玉（800米巨花）',
     style: 'mega_yonshakudama',
     colors: [0xffe066, 0xff4c78, 0x46e0ff, 0xb870ff, 0xffffff],
+  },
+  {
+    id: 'world_platinum_kamuro',
+    category: 'world',
+    icon: '🌟',
+    shortName: '千轮金冠',
+    name: '日本千轮锦冠 · 漫天白金垂金雨',
+    style: 'mega_platinum_kamuro',
+    colors: [0xffffff, 0xb8ffd8, 0xfff1c2, 0xffc857, 0x9e5218],
   },
   {
     id: 'japan_phoenix_dance',
@@ -578,7 +597,7 @@ function buildShapeTemplates() {
   return templates;
 }
 
-export function buildMountainFireworks(scene, sharedUniforms) {
+export function buildMountainFireworks(scene, sharedUniforms, camera) {
   const root = new THREE.Group();
 
   // 1. 远方层叠雪山群（纯净远景雪山，无点击图标）
@@ -653,9 +672,9 @@ export function buildMountainFireworks(scene, sharedUniforms) {
 
   const shapeTemplates = buildShapeTemplates();
 
-  // 2. 写实 4K 烟花粒子池 + 3段弯曲抛物线流光丝尾迹（15000 粒子 + 45000 弯曲拖尾光丝，还原真实夜空烟花！）
-  const MAX_PARTICLES = 15000;
-  const TRAIL_SEGS = 3; // 每颗星点 3 段真实重力弯曲抛物线拖尾
+  // 2. 写实 4K 烟花粒子池 + 5段黑体渐变弯曲抛物线流光丝尾迹（22000 粒子 + 110000 段丝滑弯曲拖尾光丝！）
+  const MAX_PARTICLES = 22000;
+  const TRAIL_SEGS = 5; // 每颗星点 5 段真实重力弯曲抛物线拖尾，菊花细丝与锦冠垂柳完全无折角
   const pPos = new Float32Array(MAX_PARTICLES * 3);
   const pVel = new Float32Array(MAX_PARTICLES * 3);
   const pCol = new Float32Array(MAX_PARTICLES * 3);
@@ -666,7 +685,7 @@ export function buildMountainFireworks(scene, sharedUniforms) {
   const pDrag = new Float32Array(MAX_PARTICLES);
   const pGrav = new Float32Array(MAX_PARTICLES);
   const pStrobe = new Float32Array(MAX_PARTICLES);
-  const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠垂丝金瀑
+  const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠千轮细丝 3=超长炭金垂柳雨
   let pCursor = 0;
 
   const fwGeo = new THREE.BufferGeometry();
@@ -721,10 +740,10 @@ export function buildMountainFireworks(scene, sharedUniforms) {
 
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         float scaleFactor = aKind > 0.5 && aKind < 1.5
-          ? (0.74 + 0.30 * aLife)
-          : (0.34 + 0.62 * aLife);
+          ? (0.72 + 0.28 * aLife)
+          : (aKind > 2.5 ? (0.42 + 0.52 * aLife) : (0.30 + 0.58 * aLife));
         gl_PointSize = aLife > 0.001
-          ? clamp(aSize * scaleFactor * uPixelRatio * (46.0 / max(12.0, -mvPos.z)), 1.4, 30.0)
+          ? clamp(aSize * scaleFactor * uPixelRatio * (42.0 / max(12.0, -mvPos.z)), 1.2, 24.0)
           : 0.0;
         gl_Position = projectionMatrix * mvPos;
       }
@@ -742,24 +761,26 @@ export function buildMountainFireworks(scene, sharedUniforms) {
 
         if (vKind > 0.5 && vKind < 1.5) {
           // 模式 1：写实高清造型礼花星珠（针尖炽核 + 清晰高饱和色环，不糊脸、像真实夜拍造型弹！）
-          float core = exp(-d * d * 135.0);
-          float ring = exp(-d * d * 36.0) * 0.62;
-          float microStar = (exp(-abs(uv.x) * 44.0) * exp(-abs(uv.y) * 11.0)
-                           + exp(-abs(uv.y) * 44.0) * exp(-abs(uv.x) * 11.0)) * 0.26;
-          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.55);
+          float core = exp(-d * d * 165.0);
+          float ring = exp(-d * d * 42.0) * 0.58;
+          float microStar = (exp(-abs(uv.x) * 48.0) * exp(-abs(uv.y) * 12.0)
+                           + exp(-abs(uv.y) * 48.0) * exp(-abs(uv.x) * 12.0)) * 0.24;
+          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.58);
           float lum = clamp((core + ring + microStar * vLife) * vAlpha, 0.0, 0.96);
-          gl_FragColor = vec4(col * (0.94 + core * 0.45), lum);
+          gl_FragColor = vec4(col * (0.96 + core * 0.52), lum);
         } else {
-          // 模式 0 / 2：写实摄影级燃烧金属星丸（极锐针尖白炽核 + 饱和焰光 + 细腻大气散射 + 光学十字星芒）
-          float core = exp(-d * d * 125.0);
-          float flame = exp(-d * d * 24.0) * 0.52;
-          float scatter = exp(-d * d * 6.5) * 0.16;
-          float star = (exp(-abs(uv.x) * 42.0) * exp(-abs(uv.y) * 8.5)
-                      + exp(-abs(uv.y) * 42.0) * exp(-abs(uv.x) * 8.5)) * 0.46;
-          vec3 emberCol = mix(vec3(1.0, 0.46, 0.14), vColor, smoothstep(0.0, 0.34, vLife));
-          vec3 col = mix(emberCol, vec3(1.0, 0.99, 0.95), core * 0.85);
-          float boost = vKind > 1.5 ? 1.38 : 1.24;
-          gl_FragColor = vec4(col * (boost + core * 1.5), clamp((core + flame + scatter + star * vLife) * vAlpha, 0.0, 1.0));
+          // 模式 0 / 2 / 3：物理黑体冷却燃烧星丸（针尖白炽核 + 紧凑焰环 + 细腻光学星芒 + 末段炭红余烬）
+          float core = exp(-d * d * 215.0);
+          float flame = exp(-d * d * 34.0) * 0.44;
+          float scatter = exp(-d * d * 9.5) * 0.10;
+          float star = (exp(-abs(uv.x) * 52.0) * exp(-abs(uv.y) * 10.5)
+                      + exp(-abs(uv.y) * 52.0) * exp(-abs(uv.x) * 10.5)) * 0.38;
+          // 物理黑体冷却：生命最后 38% 平滑过渡至深熔橙与暗炭红，杜绝灰白发闷
+          vec3 charcoalCol = mix(vec3(0.58, 0.16, 0.03), vec3(1.0, 0.56, 0.16), smoothstep(0.0, 0.24, vLife));
+          vec3 emberCol = mix(charcoalCol, vColor, smoothstep(0.06, 0.42, vLife));
+          vec3 col = mix(emberCol, vec3(1.0, 0.99, 0.94), core * 0.88);
+          float boost = vKind > 2.5 ? 1.55 : (vKind > 1.5 ? 1.42 : 1.28);
+          gl_FragColor = vec4(col * (boost + core * 1.65), clamp((core + flame + scatter + star * vLife) * vAlpha, 0.0, 1.0));
         }
       }
     `,
@@ -797,7 +818,7 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       varying float vAlpha;
       void main() {
         if (vAlpha <= 0.008) discard;
-        gl_FragColor = vec4(vColor * 1.28, clamp(vAlpha, 0.0, 1.0));
+        gl_FragColor = vec4(vColor * 1.38, clamp(vAlpha, 0.0, 1.0));
       }
     `,
   });
@@ -820,17 +841,46 @@ export function buildMountainFireworks(scene, sharedUniforms) {
   const glowTex = new THREE.CanvasTexture(glowCanvas);
   glowTex.colorSpace = THREE.SRGBColorSpace;
 
+  // 冲击波材质：软边薄环模板（每组冲击波各自 clone 一份，才能单独上色与淡出）
+  const shockMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uColor: { value: new THREE.Color(0xffe4a0) },
+      uOpacity: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        if (uOpacity <= 0.004) discard;
+        float d = length(vUv - 0.5) * 2.0;          // 0 = 圆心，1 = 外缘
+        // 内侧略锐、外侧拖出一段软尾，全程没有硬边
+        float core = exp(-pow((d - 0.68) * 8.5, 2.0));
+        float tail = exp(-pow((d - 0.78) * 3.2, 2.0)) * 0.24;
+        // 径向遮罩：软尾必须在面片边缘前归零，否则会露出一个方块
+        float mask = 1.0 - smoothstep(0.70, 0.96, d);
+        float a = (core + tail) * uOpacity * mask;
+        if (a <= 0.004) discard;
+        gl_FragColor = vec4(uColor * (0.85 + core * 0.65), a);
+      }`,
+  });
+
   const flashRings = [];
   for (let i = 0; i < 14; i++) {
-    const rMat = new THREE.MeshBasicMaterial({
-      color: 0xffe4a0,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.92, 40), rMat);
+    // 冲击波：软边薄环。真实空气冲击波是一圈快速扩散、随即消失的亮环，
+    // 不能用硬边平面圆盘（那会让整朵烟花像是贴在米色盘子里）。
+    const rMat = shockMat.clone();
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), rMat);
     ring.visible = false;
     root.add(ring);
 
@@ -854,9 +904,57 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       age: 99,
       maxAge: 0.72,
       maxScale: 12,
+      maxOpacity: 0.82,
     });
   }
   let flashCursor = 0;
+
+  // 千轮爆心照亮周围烟雾，远处只保留微弱的散射光。
+  const skyWashMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color(0x28f27c) },
+      uOpacity: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        if (uOpacity <= 0.004) discard;
+        vec2 p = (vUv - .5) * vec2(110., 58.);
+        float d2 = dot(p, p);
+        // 爆心照亮周围空气：柔和的椭圆辉光，不留横向条带（条带会变成一整条彩虹）
+        // 边缘要化得很开，否则光幕会在画面里留下一条直边
+        float edge = 1. - smoothstep(.14, .5, max(abs(vUv.x-.5), abs(vUv.y-.5)));
+        float glow = exp(-d2/130.) + .20 * exp(-d2/760.);
+        vec3 light = uColor * glow + vec3(1.,1.,.92) * .34 * exp(-d2/9.);
+        gl_FragColor = vec4(light, edge * uOpacity);
+      }
+    `,
+  });
+  const skyWashMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 58), skyWashMat);
+  skyWashMesh.renderOrder = -1;
+  skyWashMesh.visible = false;
+  root.add(skyWashMesh);
+
+  let skyWashState = { age: 99, maxAge: 0.6, peakOpacity: 0 };
+  const triggerSkyWash = (center, colorHex, peakOpacity, maxAge) => {
+    skyWashMesh.position.copy(center).lerp(camera.position, -0.15);
+    skyWashMesh.quaternion.copy(camera.quaternion);
+    skyWashMat.uniforms.uColor.value.setHex(colorHex);
+    skyWashState = { age: 0, maxAge, peakOpacity };
+    skyWashMesh.visible = true;
+  };
 
   // 2C. 中国浏阳「七彩祥云」专用体积发光彩云团池（64 朵有机柔边烟云贴图，高度还原真实浏阳彩色祥云霞光！）
   const cloudCanvas = document.createElement('canvas');
@@ -982,16 +1080,17 @@ export function buildMountainFireworks(scene, sharedUniforms) {
     }
   };
 
-  const triggerFlash = (center, colorHex, maxScale = 12, lightBoost = 6, maxAge = 0.68) => {
+  const triggerFlash = (center, colorHex, maxScale = 12, lightBoost = 6, maxAge = 0.68, showRing = true, maxOpacity = 0.82) => {
     const fr = flashRings[flashCursor++ % flashRings.length];
     fr.mesh.position.copy(center);
-    fr.mat.color.setHex(colorHex);
+    fr.mat.uniforms.uColor.value.setHex(colorHex);
     fr.sprite.position.copy(center);
     fr.sMat.color.setHex(colorHex);
     fr.age = 0;
     fr.maxAge = maxAge;
     fr.maxScale = maxScale;
-    fr.mesh.visible = true;
+    fr.maxOpacity = maxOpacity;
+    fr.mesh.visible = showRing;
     fr.sprite.visible = true;
 
     skyFlashLight.position.copy(center);
@@ -1008,6 +1107,7 @@ export function buildMountainFireworks(scene, sharedUniforms) {
   const crackleBursts = []; // 真实礼花弹末段的钛粉噼啪裂变星火
   const meteorStreams = []; // 浏阳「天空之门蓝色流星雨」持续倾泻瀑布队列
   const treeStreams = [];   // 浏阳「生命之树」流光垂柳枝冠瀑布队列
+  let lastLifeTreeSpotIdx = -1; // 记录上一次生命之树落点，避免连续在同座雪山重复绽放
 
   const computeFacingBasis = (center, cameraPos) => {
     if (cameraPos) {
@@ -1129,37 +1229,47 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       return;
     }
 
-    // 1C. 中国浏阳 · 生命之树（真实天空剧院巨型参天金干 + 阿凡达式翡翠鎏金垂柳光瀑！）
+    // 1C. 中国浏阳 · 生命之树（真实天空剧院巨型参天金干 + 阿凡达式翡翠鎏金垂柳光瀑，跟随不同山峰位置与视角朝向绽放！）
     if (fwSpec.style === 'liuyang_life_tree') {
-      const treeBase = new THREE.Vector3(0, 12.2, -31.0);
-      triggerFlash(new THREE.Vector3(0, 17.5, -31.0), 0xffd254, 24, 12, 0.72);
+      const treeBase = new THREE.Vector3(center.x, center.y - 5.2, center.z);
+      triggerFlash(new THREE.Vector3(center.x, center.y + 0.2, center.z), 0xffd254, 24, 12, 0.72);
       const colGold = new THREE.Color(0xffcf48);
       const colWarm = new THREE.Color(0xfff4c2);
       const colEmerald = new THREE.Color(0x3cf29c);
       const colCyan = new THREE.Color(0x42e4ff);
 
-      // 高耸鎏金树干 + 盘根（定格 4.8 秒清晰发光）
+      // 高耸鎏金树干 + 盘根（沿视角横向展开，在任意山峰边都正面立体呈现）
       for (let i = 0; i < 160; i++) {
-        const h = (i / 160) * 8.0;
-        const spread = Math.max(0.45, (1.0 - h / 8.0) * 2.4);
+        const h = (i / 160) * 7.0;
+        const spread = Math.max(0.45, (1.0 - h / 7.0) * 2.3);
         const tx = (Math.random() - 0.5) * spread * 2.0 + Math.sin(h * 0.7) * 0.35;
-        const p = treeBase.clone().add(new THREE.Vector3(tx, h, (Math.random() - 0.5) * 0.6));
+        const tz = (Math.random() - 0.5) * 0.6;
+        const p = treeBase
+          .clone()
+          .addScaledVector(tmpRight, tx)
+          .addScaledVector(tmpUp, h)
+          .addScaledVector(tmpFwd, tz);
         tmpVel.set((Math.random() - 0.5) * 0.35, 0.15, (Math.random() - 0.5) * 0.2);
         spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.6 + Math.random() * 0.7, 9.2, 0.85, 0.02, i % 6 === 0 ? 1 : 0, 1.0);
       }
 
-      // 广袤对称弧形巨型枝桠（宽达 24 单位，横跨树冠天幕）
+      // 广袤对称弧形巨型枝桠（随落点面向视角展开，树冠顶沿稳稳落在夜空视野内不被裁切）
       const crownAnchors = [];
       const boughAngles = [-2.55, -2.2, -1.85, -1.45, -1.05, -0.7, -0.4, 0.4, 0.7, 1.05, 1.45, 1.85, 2.2, 2.55];
       boughAngles.forEach((ba, bi) => {
-        const len = 8.5 + (bi % 3) * 2.6;
+        const len = 8.2 + (bi % 3) * 2.4;
         const dirX = Math.sin(ba) * len;
-        const dirY = 6.8 + Math.cos(ba * 0.5) * 4.4;
+        const dirY = 6.0 + Math.cos(ba * 0.5) * 3.6;
         for (let s = 1; s <= 18; s++) {
           const frac = s / 18;
           const bx = dirX * frac;
-          const by = 6.2 + Math.sin(frac * Math.PI * 0.62) * (dirY - 5.2);
-          const bp = treeBase.clone().add(new THREE.Vector3(bx, by, (Math.random() - 0.5) * 1.2));
+          const by = 5.4 + Math.sin(frac * Math.PI * 0.62) * (dirY - 4.8);
+          const bz = (Math.random() - 0.5) * 1.2;
+          const bp = treeBase
+            .clone()
+            .addScaledVector(tmpRight, bx)
+            .addScaledVector(tmpUp, by)
+            .addScaledVector(tmpFwd, bz);
           tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
           const col = frac > 0.68 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
           spawnParticle(bp, tmpVel, col, 4.6 + Math.random() * 0.8, 8.8, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
@@ -1475,6 +1585,8 @@ export function buildMountainFireworks(scene, sharedUniforms) {
     return FIREWORK_CATALOG.find((f) => f.id === key) || FIREWORK_CATALOG[0];
   };
 
+  const senrin = createSenrin(root, triggerFlash, triggerSkyWash, spawnPyroSmoke);
+  let senrinSide = -1;
   const rockets = [];
   let autoCooldown = 2.2;
 
@@ -1513,11 +1625,22 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       return fwSpec;
     }
 
-    // 单发世界之最四尺玉：正中夜空偏高位置霸气升空、慢轨炽亮尾迹，炸满全屏！
+    if (isSenrin(fwSpec.style)) {
+      // 手动预览优先，避免上次的自动倒计时紧接着覆盖主爆。
+      const emerald = fwSpec.style === 'mega_emerald_cluster';
+      if (onBurst && config.frequency !== 'off') {
+        autoCooldown = Math.max(getFreqSpec().min, emerald ? 5 : 0);
+      }
+      const plan = emerald ? planEmerald(camera) : planSenrin(camera, senrinSide);
+      if (!emerald) senrinSide *= -1;
+      rockets.push({ ...plan, age: 0, duration: 1.28, fwSpec, onBurst: cb });
+      return fwSpec;
+    }
+
     if (fwSpec.style === 'mega_yonshakudama') {
       const start = new THREE.Vector3((Math.random() - 0.5) * 4, 10.0, -37);
-      const target = new THREE.Vector3((Math.random() - 0.5) * 5, 17.8, -33.5);
-      rockets.push({ start, target, age: 0, duration: 1.15, fwSpec, onBurst: cb });
+      const target = new THREE.Vector3((Math.random() - 0.5) * 4.0, 17.8, -32.5);
+      rockets.push({ start, target, age: 0, duration: 1.12, fwSpec, onBurst: cb });
       return fwSpec;
     }
 
@@ -1530,7 +1653,24 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       targetX = side * (9.2 + Math.random() * 3.8);
       targetY = 14.8 + Math.random() * 1.6;
       targetZ = -25.5 - Math.random() * 2.5;
-    } else if (fwSpec.style === 'liuyang_blue_phoenix' || fwSpec.style === 'liuyang_life_tree') {
+    } else if (fwSpec.style === 'liuyang_life_tree') {
+      // 在左山、左中山、右中山、右山四座雪峰上空轮换随机绽放，避免总在同一处出现
+      const mountainSpots = [
+        { x: -15.0, y: 15.2, z: -31.5 },
+        { x: -8.0,  y: 15.5, z: -32.0 },
+        { x: 0.5,   y: 15.4, z: -31.0 },
+        { x: 8.5,   y: 15.1, z: -30.5 },
+      ];
+      let spotIdx = Math.floor(Math.random() * mountainSpots.length);
+      if (spotIdx === lastLifeTreeSpotIdx) {
+        spotIdx = (spotIdx + 1 + Math.floor(Math.random() * (mountainSpots.length - 1))) % mountainSpots.length;
+      }
+      lastLifeTreeSpotIdx = spotIdx;
+      const spot = mountainSpots[spotIdx];
+      targetX = spot.x + (Math.random() - 0.5) * 2.4;
+      targetY = spot.y + (Math.random() - 0.5) * 0.6;
+      targetZ = spot.z + (Math.random() - 0.5) * 1.5;
+    } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
       targetX = side * (8.8 + Math.random() * 4.5);
       targetY = 15.8 + Math.random() * 1.8;
@@ -1567,6 +1707,7 @@ export function buildMountainFireworks(scene, sharedUniforms) {
   const getConfig = () => ({ type: config.type, frequency: config.frequency });
 
   const rPos = new THREE.Vector3();
+  const senrinEase = (p) => p * (1.68 - 0.68 * p);
   const update = (dt, elapsed, cameraPos) => {
     if (config.frequency !== 'off') {
       autoCooldown -= dt;
@@ -1583,19 +1724,37 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       rk.age += dt;
       if (rk.age < 0) continue;
       const p = Math.min(1, rk.age / rk.duration);
-      const ease = p * p * (3.0 - 2.0 * p);
+      const emerald = rk.fwSpec.style === 'mega_emerald_cluster';
+      const senrinRocket = isSenrin(rk.fwSpec.style);
+      const ease = senrinRocket ? senrinEase(p) : p * p * (3.0 - 2.0 * p);
       rPos.lerpVectors(rk.start, rk.target, ease);
       // 火箭先抬升后减速进入引爆点，避免直线匀速穿过远山。
-      rPos.y += Math.sin(p * Math.PI) * 0.85;
+      if (!senrinRocket) rPos.y += Math.sin(p * Math.PI) * 0.85;
 
-      tmpCol.setHex(rk.fwSpec.colors[0] || 0xffe6a6);
+      tmpCol.setHex(senrinRocket ? 0xffdb96 : (rk.fwSpec.colors[0] || 0xffe6a6));
+      if (emerald && dt > 0) {
+        // 按实际飞过的距离补齐亮芯，在低帧率下也能看清从左侧升空的弧光。
+        const from = senrinEase(Math.max(0, (rk.age - dt) / rk.duration));
+        const steps = Math.ceil(rk.start.distanceTo(rk.target) * (ease - from) / 0.105);
+        tmpVel.set(0, -0.35, 0);
+        for (let k = 1; k <= steps; k++) {
+          rPos.lerpVectors(rk.start, rk.target, from + (ease - from) * k / steps);
+          spawnParticle(rPos, tmpVel, tmpCol, 0.2, k === steps ? 18 : 10, 0.95, 1.5);
+        }
+      }
       for (let k = 0; k < 3; k++) {
         tmpVel.set((Math.random() - 0.5) * 0.9, -1.8 - Math.random() * 1.4, (Math.random() - 0.5) * 0.9);
         spawnParticle(rPos, tmpVel, tmpCol, 0.42, 10.5, 0.95, 1.5, 0, 2.0);
       }
 
       if (p >= 1) {
-        detonate(rk.target, rk.fwSpec, rk.onBurst, cameraPos);
+        if (senrinRocket) {
+          if (emerald) senrin.emerald(rk);
+          else senrin.kamuro(rk);
+          rk.onBurst?.(rk.fwSpec);
+        } else {
+          detonate(rk.target, rk.fwSpec, rk.onBurst, cameraPos);
+        }
         rockets.splice(i, 1);
       }
     }
@@ -1687,19 +1846,21 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       }
     }
 
-    // 二次裂变星簇
+    senrin.update(dt);
+
+    // 常规礼花的二次裂变
     for (let i = subBursts.length - 1; i >= 0; i--) {
       const sb = subBursts[i];
       sb.delay -= dt;
       if (sb.delay <= 0) {
-        triggerFlash(sb.pos, sb.colors[0], 7.5, 3.5);
+        triggerFlash(sb.pos, sb.colors[0], 7.5, 3.5, 0.42);
         for (let k = 0; k < sb.count; k++) {
           const u = Math.random() * Math.PI * 2;
           const v = Math.acos(2 * Math.random() - 1);
-          const sp = sb.speed * (0.6 + Math.random() * 0.55);
+          const sp = sb.speed * (0.58 + Math.random() * 0.52);
           tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp);
           tmpCol.setHex(sb.colors[k % sb.colors.length]);
-          spawnParticle(sb.pos, tmpVel, tmpCol, 2.1 + Math.random() * 0.9, 10.5, 0.95, 2.1, sb.strobe, 0.0);
+          spawnParticle(sb.pos, tmpVel, tmpCol, 2.1 + Math.random() * 0.9, 10.5, 0.95, 2.1, sb.strobe);
         }
         subBursts.splice(i, 1);
       }
@@ -1730,13 +1891,15 @@ export function buildMountainFireworks(scene, sharedUniforms) {
         const cg = pCol[i3 + 1] * (1 - colBlend) + pColEnd[i3 + 1] * colBlend;
         const cb = pCol[i3 + 2] * (1 - colBlend) + pColEnd[i3 + 2] * colBlend;
 
-        // 垂丝锦冠最绵长(0.24s弯曲弧)、常规礼花写实拖尾(0.15s)、造型礼花细腻微弧(0.042s)
-        const totalT = kind > 1.5 ? 0.24 : (kind > 0.5 ? 0.042 : 0.15);
-        const baseAlpha = kind > 0.5 && kind < 1.5 ? life * 0.48 : Math.min(0.92, life * 1.18);
+        // 超长垂金锦冠雨(0.52s)、千轮锦冠细丝(0.28s)、常规礼花写实拖尾(0.16s)、造型礼花细腻微弧(0.042s)
+        const totalT = kind > 2.5 ? 0.52 : (kind > 1.5 ? 0.28 : (kind > 0.5 ? 0.042 : 0.16));
+        const baseAlpha = kind > 0.5 && kind < 1.5 ? life * 0.48 : Math.min(0.95, life * 1.24);
 
         for (let seg = 0; seg < TRAIL_SEGS; seg++) {
-          const t0 = (seg / TRAIL_SEGS) * totalT;
-          const t1 = ((seg + 1) / TRAIL_SEGS) * totalT;
+          const frac0 = seg / TRAIL_SEGS;
+          const frac1 = (seg + 1) / TRAIL_SEGS;
+          const t0 = frac0 * totalT;
+          const t1 = frac1 * totalT;
           // 精确逆向运动学抛物线采样：p(-t) = p - v*t - 0.5*g*t^2（重力向上补偿形成真实弯曲弧线！）
           const x0 = px - vx * t0;
           const y0 = py - vy * t0 - 0.5 * grav * t0 * t0;
@@ -1754,18 +1917,19 @@ export function buildMountainFireworks(scene, sharedUniforms) {
           fwTrailPos[pIdx + 4] = y1;
           fwTrailPos[pIdx + 5] = z1;
 
-          // 头部炽白高光 -> 中段纯正焰色 -> 尾端暗金余烬平滑淡出
-          const w0 = seg === 0 ? 0.28 : 0.0;
-          const cool1 = seg === TRAIL_SEGS - 1 ? 0.55 : 0.85;
+          // 物理黑体沿尾迹色温渐变：头部炽白烧蚀尖 -> 中段纯正焰色 -> 尾端熔橙与暗炭红平滑熄灭
+          const w0 = seg === 0 ? 0.34 : 0.0;
+          const emberMix = Math.max(0, (frac1 - 0.45) / 0.55);
+          const cool1 = 1.0 - frac1 * 0.48;
           fwTrailCol[pIdx] = Math.min(1, cr + w0);
           fwTrailCol[pIdx + 1] = Math.min(1, cg + w0);
           fwTrailCol[pIdx + 2] = Math.min(1, cb + w0);
-          fwTrailCol[pIdx + 3] = cr * cool1;
-          fwTrailCol[pIdx + 4] = cg * cool1 * 0.82;
-          fwTrailCol[pIdx + 5] = cb * cool1 * 0.72;
+          fwTrailCol[pIdx + 3] = Math.min(1, cr * cool1 * (1 - emberMix * 0.15) + emberMix * 0.28);
+          fwTrailCol[pIdx + 4] = cg * cool1 * (1 - emberMix * 0.42);
+          fwTrailCol[pIdx + 5] = cb * cool1 * (1 - emberMix * 0.65);
 
-          fwTrailAlpha[vIdx] = baseAlpha * (1.0 - seg / TRAIL_SEGS);
-          fwTrailAlpha[vIdx + 1] = baseAlpha * (1.0 - (seg + 1) / TRAIL_SEGS);
+          fwTrailAlpha[vIdx] = baseAlpha * Math.pow(1.0 - frac0, 1.38);
+          fwTrailAlpha[vIdx + 1] = baseAlpha * Math.pow(1.0 - frac1, 1.38);
         }
       } else if (fwTrailAlpha[baseV] > 0) {
         dirty = true;
@@ -1792,19 +1956,34 @@ export function buildMountainFireworks(scene, sharedUniforms) {
       if (fr.age < fr.maxAge) {
         fr.age += dt;
         const t = Math.min(1, fr.age / fr.maxAge);
-        const s = 0.8 + t * fr.maxScale;
-        fr.mesh.scale.setScalar(s);
-        fr.mat.opacity = (1 - t) * (1 - t) * 0.65;
+        // 冲击波只活 0.3 秒：真实爆炸的空气波纹转瞬即逝，不能一直挂在天上
+        const rt = Math.min(1, fr.age / 0.3);
+        const rs = (0.55 + rt * 0.95) * Math.min(fr.maxScale, 18);
+        fr.mesh.scale.setScalar(rs);
+        fr.mat.uniforms.uOpacity.value = Math.pow(1 - rt, 1.8) * 0.5;
         if (cameraPos) fr.mesh.lookAt(cameraPos);
 
-        const ss = 2.5 + t * fr.maxScale * 1.45;
+        // 爆闪光晕收在爆点附近，别糊住整片夜空
+        const ss = 1.8 + t * Math.min(fr.maxScale, 16) * 0.95;
         fr.sprite.scale.set(ss, ss, 1);
-        fr.sMat.opacity = Math.pow(1 - t, 2.2) * 0.82;
+        fr.sMat.opacity = Math.pow(1 - t, 2.6) * (fr.maxOpacity !== undefined ? fr.maxOpacity : 0.82) * 0.9;
 
         if (t >= 1) {
           fr.mesh.visible = false;
           fr.sprite.visible = false;
         }
+      }
+    }
+
+    // 全屏夜空大气散射光幕平滑衰减
+    if (skyWashState.age < skyWashState.maxAge) {
+      skyWashState.age += dt;
+      const wt = Math.min(1, skyWashState.age / skyWashState.maxAge);
+      const env = wt < 0.14 ? wt / 0.14 : Math.pow(1 - (wt - 0.14) / 0.86, 1.8);
+      skyWashMat.uniforms.uOpacity.value = skyWashState.peakOpacity * env;
+      if (wt >= 1) {
+        skyWashMat.uniforms.uOpacity.value = 0;
+        skyWashMesh.visible = false;
       }
     }
 

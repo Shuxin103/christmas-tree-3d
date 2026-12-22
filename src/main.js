@@ -20,6 +20,7 @@ import { buildCuteFigurines } from './figurines.js';
 import { buildCozyVillage } from './cozyVillage.js';
 import { buildChimneySanta } from './santaChimney.js';
 import { buildBoonieBearsChase } from './boonieBears.js';
+import { isSenrin } from './senrin.js';
 import { buildMountainFireworks, FIREWORK_CATALOG, FIREWORK_FREQUENCIES } from './mountainFireworks.js';
 import { buildIceIronFlowerShow, IRON_FLOWER_FREQUENCIES } from './iceIronFlower.js';
 import { MemoryAlbumController } from './memoryAlbum.js';
@@ -217,7 +218,7 @@ class AnimeChristmasTreeApp {
       this.santa = buildChimneySanta(this.scene, this.village.chimneyTips[0]);
     }
     this.boonieBears = buildBoonieBearsChase(this.scene);
-    this.mountainFireworks = buildMountainFireworks(this.scene, this.sharedUniforms);
+    this.mountainFireworks = buildMountainFireworks(this.scene, this.sharedUniforms, this.camera);
     // 圣诞树与雪山之间的冰湖非遗打铁花 + 围观观众 + 景区特色火凤凰伴飞
     this.iceIronFlower = buildIceIronFlowerShow(this.scene, this.sharedUniforms);
     this.wishNotes = new WishNotesManager(this.tree.treeGroup);
@@ -378,7 +379,7 @@ class AnimeChristmasTreeApp {
     return null;
   }
 
-  _showToast(message) {
+  _showToast(message, duration = 2600) {
     const el = document.getElementById('mini-toast');
     if (!el) return;
     el.textContent = message;
@@ -386,7 +387,7 @@ class AnimeChristmasTreeApp {
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       el.classList.add('hidden');
-    }, 2600);
+    }, duration);
   }
 
   _initInteractions() {
@@ -723,7 +724,12 @@ class AnimeChristmasTreeApp {
         typeId: typeId || prefs.type,
         onBurst: () => this.audio.playFireworkBurst(),
       });
-      this._showToast(`🎆 夜空即将绽放：${spec.name} ✦`);
+      if (isSenrin(spec.style)) {
+        this.fireworkPanel.classList.add('hidden');
+        this._showToast(`🎆 ${spec.shortName} ✦`, 850);
+      } else {
+        this._showToast(`🎆 夜空即将绽放：${spec.name} ✦`);
+      }
     };
 
     const triggerIronPreview = () => {
