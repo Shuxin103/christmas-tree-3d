@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createSenrin, isSenrin, planEmerald, planSenrin } from './senrin.js';
+import { createSenrin, isSenrin, planEmerald, planEmeraldRight, planSenrin } from './senrin.js';
 
 /**
  * 远方覆雪群山 + 4K 高清自动烟花燃放引擎：
@@ -1251,86 +1251,111 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return;
     }
 
-    // 1C. 中国浏阳 · 生命之树（真实浏阳花炮节的「参天大树」：
-    // 枝干舒展、绿叶婆娑像一棵棕榈，接着千发金色「羽毛」状焰火从树枝间喷涌而出，
-    // 与树冠交相辉映。所以这里不是一根直上直下的柱子，而是横向撑开的枝 + 枝上的金色羽毛。）
+    // 1C. 中国浏阳 · 生命之树（按「中南烟花」实拍 BV1QurkBrEvF 重做：
+    //     树冠 = 一大团**饱和翠绿**的密集星火，宽扁蘑菇状横铺夜空；
+    //     树干 = 从根部一点向上向外放射的**橙金色细光条**扇形（像一把扫帚），夹杂绿色竖丝；
+    //     根部一圈红橙暖光。上一版做成了白绿雾团 + 弯曲藤蔓，方向完全反了。）
     if (fwSpec.style === 'liuyang_life_tree') {
-      const treeBase = new THREE.Vector3(center.x, center.y - 4.6, center.z);
-      triggerFlash(new THREE.Vector3(center.x, center.y + 0.2, center.z), 0xffd254, 22, 12, 0.72);
-      const colGold = new THREE.Color(0xffcf48);
-      const colWarm = new THREE.Color(0xfff4c2);
-      const colEmerald = new THREE.Color(0x3cf29c);
-      const colCyan = new THREE.Color(0x42e4ff);
+      const treeBase = new THREE.Vector3(center.x, center.y - 8.0, center.z);
+      triggerFlash(new THREE.Vector3(center.x, center.y + 6.0, center.z), 0x7fffb4, 20, 10, 0.7);
+      const colGreen = new THREE.Color(0x2ee08c); // 实拍主色：饱和翠绿
+      const colGreenDeep = new THREE.Color(0x11a066); // 暗部
+      const colGreenPale = new THREE.Color(0x93ffcb); // 少量高光
+      const colGold = new THREE.Color(0xffb43c);
+      const colAmber = new THREE.Color(0xff7a12);
+      const colWhite = new THREE.Color(0xf4fff0);
 
-      // 树根与树干基座：矮而粗，撑住整棵树
-      for (let i = 0; i < 120; i++) {
-        const h = (i / 120) * 3.4;
-        const spread = Math.max(0.3, (1.0 - h / 3.4) * 1.5);
+      // 1) 树冠：五个簇团拼成的宽扁蘑菇顶，翠绿星火密集、颗粒分明（不能糊成白雾）
+      const canopyY = treeBase.y + 14.0;
+      const clusters = [
+        { x: 0.0, y: 0.8, z: 0.0, rx: 6.8, ry: 3.6, rz: 3.4 },
+        { x: -6.8, y: -0.6, z: 0.8, rx: 5.0, ry: 2.8, rz: 2.7 },
+        { x: 7.0, y: -0.4, z: -0.8, rx: 4.9, ry: 2.6, rz: 2.5 },
+        { x: -3.0, y: 1.3, z: 0.5, rx: 4.2, ry: 2.4, rz: 2.1 },
+        { x: 3.3, y: 1.1, z: -0.5, rx: 4.0, ry: 2.2, rz: 2.1 },
+      ];
+      const CANOPY = 2200;
+      for (let i = 0; i < CANOPY; i++) {
+        const c = clusters[i % clusters.length];
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.pow(Math.random(), 0.5); // 中心密、边缘疏
+        const lx = Math.cos(a) * rr * c.rx;
+        const lz = Math.sin(a) * rr * c.rz;
+        const ly = (Math.random() * 2 - 1) * c.ry * (1 - rr * 0.5);
+        const px = c.x + lx;
+        const py = canopyY + c.y + ly - px * px * 0.028; // 两侧下沉 → 蘑菇顶
         const p = treeBase
           .clone()
-          .addScaledVector(tmpRight, (Math.random() - 0.5) * spread * 2.0)
-          .addScaledVector(tmpUp, h)
-          .addScaledVector(tmpFwd, (Math.random() - 0.5) * 0.7);
-        tmpVel.set((Math.random() - 0.5) * 0.4, 0.35, (Math.random() - 0.5) * 0.25);
-        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.6 + Math.random() * 0.8, 13.5, 0.85, 0.02, i % 5 === 0 ? 1 : 0, 1.0);
+          .addScaledVector(tmpRight, px)
+          .addScaledVector(tmpUp, py - treeBase.y)
+          .addScaledVector(tmpFwd, c.z + lz);
+        tmpVel.set(lx * 0.05 + (Math.random() - 0.5) * 0.5, -0.45 - Math.random() * 0.65, lz * 0.05);
+        const m = i % 20;
+        const col = m === 0 ? colWhite : m < 4 ? colGreenPale : m < 9 ? colGreenDeep : colGreen;
+        spawnParticle(p, tmpVel, col, 4.6 + Math.random() * 2.4, 6.4 + Math.random() * 3.0, 0.987, 0.8, i % 6 === 0 ? 1 : 0, 0.0);
       }
 
-      // 主枝：像棕榈一样先向上外侧撑开，末端再垂下来
-      const crownAnchors = [];
-      const tipAnchors = [];
-      const boughAngles = [-2.5, -2.12, -1.75, -1.36, -0.95, -0.55, -0.22, 0.22, 0.55, 0.95, 1.36, 1.75, 2.12, 2.5];
-      boughAngles.forEach((ba, bi) => {
-        const len = 12.5 + (bi % 3) * 3.4;
-        const dirX = Math.sin(ba) * len;
-        const dirY = 5.2 + Math.cos(ba * 0.5) * 4.6;
-        const droop = 3.4 + Math.abs(ba) * 1.5; // 越外侧越垂
-        for (let s = 1; s <= 18; s++) {
-          const frac = s / 18;
-          const bx = dirX * frac;
-          const by = 3.0 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
-          const bp = treeBase
-            .clone()
-            .addScaledVector(tmpRight, bx)
-            .addScaledVector(tmpUp, by)
-            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.4);
-          tmpVel.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.25, 0);
-          const col = frac > 0.72 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
-          spawnParticle(bp, tmpVel, col, 4.8 + Math.random() * 0.9, 11.0, 0.86, 0.05, s % 4 === 0 ? 1 : 0, 1.0);
-          if (s === 18) tipAnchors.push(bp.clone());
-          if (s >= 11 && s % 2 === 0) crownAnchors.push(bp.clone());
-        }
-
-        // 枝上的「金色羽毛」：从枝线往外喷出的细小金花，千发羽毛状
-        const featherDir = new THREE.Vector3(Math.sin(ba), Math.cos(ba) * 0.42 - 0.12, 0).normalize();
-        for (let k = 0; k < 24; k++) {
-          const along = Math.random();
-          const origin = treeBase
-            .clone()
-            .addScaledVector(tmpRight, dirX * along)
-            .addScaledVector(tmpUp, 3.0 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
-            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.2);
-          tmpVel
-            .copy(featherDir)
-            .multiplyScalar(4.0 + Math.random() * 6.5)
-            .addScaledVector(tmpUp, -1.4 - Math.random() * 2.2);
-          spawnParticle(origin, tmpVel, k % 4 === 0 ? colWarm : colGold, 2.9 + Math.random() * 0.9, 9.5, 0.95, 1.9, k % 3 === 0 ? 1 : 0, 2.0);
-        }
-      });
-
-      // 树心的暖光：让树心透出光
-      for (let i = 0; i < 80; i++) {
-        const p = treeBase.clone().addScaledVector(tmpUp, 0.6 + Math.random() * 4.2);
-        p.addScaledVector(tmpRight, (Math.random() - 0.5) * 1.1);
-        tmpVel.set((Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.3);
-        spawnParticle(p, tmpVel, colWarm, 3.4 + Math.random() * 0.9, 11.0, 0.88, 0.55, 0, 1.0);
+      // 1b) 树冠底色：几团翠绿烟云撑起「一大团绿」的体积感（实拍里树冠是密不透光的绿）
+      for (const c of clusters) {
+        const puffPos = treeBase
+          .clone()
+          .addScaledVector(tmpRight, c.x)
+          .addScaledVector(tmpUp, canopyY + c.y - treeBase.y)
+          .addScaledVector(tmpFwd, c.z);
+        spawnCloudPuff(puffPos, new THREE.Vector3(0, 0.18, 0), 0x1fd07e, 3.6, 9.6, 3.8, 0.2);
       }
 
-      // 垂柳光瀑：从枝头倾泻而下
-      treeStreams.push({
-        anchors: crownAnchors.concat(tipAnchors),
-        age: 0,
-        duration: 3.4,
-      });
+      // 2) 树干：橙金色放射光条，从根部窄基座向上向外散成扇形（实拍是一把扇子似的放射线）
+      const RAYS = 18;
+      const ROOT_TOP = treeBase.y + 11.0;
+      for (let r = 0; r < RAYS; r++) {
+        const u = r / (RAYS - 1); // 0..1
+        const ang = (u - 0.5) * Math.PI * 0.94; // 向两侧散开
+        const dx = Math.sin(ang) * 9.6;
+        const core = Math.abs(u - 0.5) < 0.14; // 中间几根是主藤，更粗更亮
+        const segs = core ? 26 : 20;
+        for (let s = 0; s < segs; s++) {
+          const t = s / (segs - 1);
+          const px = dx * t + (u - 0.5) * 1.7 * (1 - t) + (Math.random() - 0.5) * 0.4;
+          const py = treeBase.y + (ROOT_TOP - treeBase.y) * t + (Math.random() - 0.5) * 0.22;
+          const p = treeBase
+            .clone()
+            .addScaledVector(tmpRight, px)
+            .addScaledVector(tmpUp, py - treeBase.y)
+            .addScaledVector(tmpFwd, Math.sin(ang) * 2.2 * t + (Math.random() - 0.5) * 1.0);
+          tmpVel.set((Math.random() - 0.5) * 0.35, 0.08 + Math.random() * 0.26, (Math.random() - 0.5) * 0.25);
+          spawnParticle(p, tmpVel, s % 3 === 0 ? colAmber : colGold, 4.6 + Math.random() * 1.4, core ? 15 : 11, 0.96, 0.35, s % 5 === 0 ? 1 : 0, 0.0);
+        }
+      }
+
+      // 2b) 放射线之间的绿色竖丝（实拍里橙线与绿线交错）
+      for (let g = 0; g < 7; g++) {
+        const gx = (g - 3) * 2.35 + (Math.random() - 0.5) * 0.7;
+        for (let s = 0; s < 16; s++) {
+          const t = s / 15;
+          const py = treeBase.y + (ROOT_TOP - treeBase.y) * (0.22 + t * 0.8);
+          const p = treeBase
+            .clone()
+            .addScaledVector(tmpRight, gx + (Math.random() - 0.5) * 0.4)
+            .addScaledVector(tmpUp, py - treeBase.y)
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.6);
+          tmpVel.set((Math.random() - 0.5) * 0.3, 0.2 + Math.random() * 0.4, (Math.random() - 0.5) * 0.25);
+          spawnParticle(p, tmpVel, g % 2 === 0 ? colGreen : colGreenPale, 3.8 + Math.random() * 1.2, 5.0 + Math.random() * 2.0, 0.94, 0.45, s % 4 === 0 ? 1 : 0, 0.0);
+        }
+      }
+
+      // 3) 根部的红橙暖光（实拍里树根一圈是红粉灯）
+      for (let i = 0; i < 110; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 1.6 + Math.random() * 5.4;
+        const p = treeBase
+          .clone()
+          .addScaledVector(tmpRight, Math.cos(a) * r)
+          .addScaledVector(tmpUp, Math.random() * 1.8)
+          .addScaledVector(tmpFwd, Math.sin(a) * r * 0.5);
+        tmpVel.set(0, 0.35 + Math.random() * 0.5, 0);
+        spawnParticle(p, tmpVel, i % 2 === 0 ? new THREE.Color(0xff4d5a) : colAmber, 2.4 + Math.random() * 0.9, 6.4, 0.92, 0.35, 0, 0.0);
+      }
 
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
@@ -1738,8 +1763,22 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       if (onBurst && config.frequency !== 'off') {
         autoCooldown = Math.max(getFreqSpec().min, emerald ? 5 : 0);
       }
-      const plan = emerald ? planEmerald(camera) : planSenrin(camera, senrinSide);
-      if (!emerald) senrinSide *= -1;
+      if (emerald) {
+        // 翠闪千轮发两发：第一发从左上角升空炸开，满天菊铺左半边；
+        // 第二发从画面中央升空、往右边飞，爆照覆盖右侧区域。
+        rockets.push({ ...planEmerald(camera), age: 0, duration: 1.28, fwSpec, onBurst: cb });
+        rockets.push({
+          ...planEmeraldRight(camera),
+          age: -0.35,
+          duration: 1.28,
+          fwSpec,
+          onBurst: null,
+          emeraldRight: true,
+        });
+        return fwSpec;
+      }
+      const plan = planSenrin(camera, senrinSide);
+      senrinSide *= -1;
       rockets.push({ ...plan, age: 0, duration: 1.28, fwSpec, onBurst: cb });
       return fwSpec;
     }
@@ -1761,22 +1800,12 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       targetY = 14.8 + Math.random() * 1.6;
       targetZ = -25.5 - Math.random() * 2.5;
     } else if (fwSpec.style === 'liuyang_life_tree') {
-      // 在左山、左中山、右中山、右山四座雪峰上空轮换随机绽放，避免总在同一处出现
-      const mountainSpots = [
-        { x: -15.0, y: 15.2, z: -31.5 },
-        { x: -8.0,  y: 15.5, z: -32.0 },
-        { x: 0.5,   y: 15.4, z: -31.0 },
-        { x: 8.5,   y: 15.1, z: -30.5 },
-      ];
-      let spotIdx = Math.floor(Math.random() * mountainSpots.length);
-      if (spotIdx === lastLifeTreeSpotIdx) {
-        spotIdx = (spotIdx + 1 + Math.floor(Math.random() * (mountainSpots.length - 1))) % mountainSpots.length;
-      }
-      lastLifeTreeSpotIdx = spotIdx;
-      const spot = mountainSpots[spotIdx];
-      targetX = spot.x + (Math.random() - 0.5) * 2.4;
-      targetY = spot.y + (Math.random() - 0.5) * 0.6;
-      targetZ = spot.z + (Math.random() - 0.5) * 1.5;
+      // 生命之树要完整落在画面两侧的开阔夜空里：正中央被圣诞树挡住，树干会在白色树上
+      // 被加色混合吃掉；左右两侧的暗天空才能看清「绿树冠 + 橙金放射树干」整棵树形。
+      const side = Math.random() < 0.5 ? -1 : 1;
+      targetX = side * (11.5 + Math.random() * 4.0);
+      targetY = 16.6 + (Math.random() - 0.5) * 0.8;
+      targetZ = -31.0 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
       targetX = side * (8.8 + Math.random() * 4.5);
@@ -1856,8 +1885,10 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
       if (p >= 1) {
         if (senrinRocket) {
-          if (emerald) senrin.emerald(rk);
-          else senrin.kamuro(rk);
+          if (emerald) {
+            if (rk.emeraldRight) senrin.emeraldRight(rk);
+            else senrin.emerald(rk);
+          } else senrin.kamuro(rk);
           rk.onBurst?.(rk.fwSpec);
         } else {
           detonate(rk.target, rk.fwSpec, rk.onBurst, cameraPos);

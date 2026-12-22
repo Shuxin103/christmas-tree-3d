@@ -39,6 +39,18 @@ export function planEmerald(camera) {
   return plan;
 }
 
+// 第二发：从画面中央升空，往右飞，爆照覆盖右侧区域。
+export function planEmeraldRight(camera) {
+  const plan = planSenrin(camera, 1);
+  const { start, target, mid, right, halfX, halfY } = plan;
+  start.copy(mid);
+  start.y -= halfY * 0.5;
+  target.copy(mid).addScaledVector(right, halfX * 0.58);
+  target.y += halfY * 0.18;
+  plan.down = new THREE.Vector3(0, -1, 0).applyQuaternion(camera.quaternion);
+  return plan;
+}
+
 // 一颗火星共用一条三角带。每个顶点按历史时刻计算含线性阻力的弹道，
 // 星头与尾丝沿同一轨迹运动，曝光长度不受帧率影响。
 const vertexShader = /* glsl */ `
@@ -280,6 +292,67 @@ export function createSenrin(root, triggerFlash, triggerSkyWash, spawnPyroSmoke)
     });
   }
 
+  // 第二发（右半边）：中央升空、往右飞到位后爆照，盖住右侧区域
+  function emeraldRight(plan) {
+    const { target, right, down, halfX, halfY } = plan;
+    triggerFlash(target, 0xffb14a, 9, 13, 0.30, false);
+    bloom(target, copper, {
+      count: 82,
+      speed: 4.8,
+      life: 0.46,
+      exposure: 0.16,
+      drag: 3.0,
+      gravity: 3,
+      width: 0.10,
+      energy: 2.3,
+    });
+    // 从中央飞往右边的拖尾
+    const dx = halfX * 0.5;
+    const velocity = right.clone().addScaledVector(down, 0.42)
+      .multiplyScalar(dx * cometDrag / -Math.expm1(-cometDrag * cometLife));
+    trails.star(target, velocity, color.setHex(0xff9a38), cometLife, cometDrag, 0, 0.6, 0.31, 1.8);
+    after(0.26, () => {
+      triggerSkyWash(target, 0x0bff5a, 0.24, 0.36);
+      triggerFlash(target, 0xc0ffde, 15, 24, 0.34, false, 0.62);
+      spawnPyroSmoke(target, 0x7fffb4, 7, 0.043);
+      // 爆照要盖住右侧区域：五团主火按画面半宽/半高铺开，而不是缩在爆点附近
+      const spreadX = halfX * 0.44;
+      const spreadY = halfY * 0.24;
+      for (const [fx, fy, s] of [
+        [0, 0, 10],
+        [0.66, 0.2, 6],
+        [0.3, 0.44, 4.8],
+        [-0.46, 0.16, 6.2],
+        [0, -0.36, 6.8],
+      ]) {
+        const pos = target.clone().addScaledVector(right, fx * spreadX);
+        pos.y += fy * spreadY;
+        bloom(pos, mint, {
+          count: 119,
+          speed: s,
+          life: 0.72,
+          exposure: 0.098,
+          drag: 2.55,
+          gravity: 4,
+          width: 0.06,
+          energy: 1.74,
+        });
+        bloom(pos, platinum, {
+          count: 56,
+          speed: s * 0.52,
+          life: 0.55,
+          exposure: 0.085,
+          drag: 2.2,
+          gravity: 3,
+          width: 0.052,
+          energy: 1.36,
+        });
+      }
+    });
+    // 右半边的满天菊
+    after(1.05, () => emeraldFinale(plan, 1));
+  }
+
   const head = new THREE.Vector3();
   function updateComets(dt) {
     for (let i = comets.length - 1; i >= 0; i--) {
@@ -308,19 +381,22 @@ export function createSenrin(root, triggerFlash, triggerSkyWash, spawnPyroSmoke)
     }
   }
 
-  function emeraldFinale({ mid, right, forward, halfX, halfY }) {
+  function emeraldFinale({ mid, right, forward, halfX, halfY }, side = -1) {
     // 最远点抽样打散花心，给大菊留出空间，深度差和残余飞速形成近大远小的层次。
     const centers = [];
-    const count = Math.round(THREE.MathUtils.clamp(halfX * 1.32, 15, 54));
+    // 右边那发要盖住右侧区域，花数与铺开高度都比左边更密更大。
+    const count = Math.round(
+      THREE.MathUtils.clamp(halfX * (side > 0 ? 2.0 : 1.32), side > 0 ? 24 : 15, side > 0 ? 92 : 54)
+    );
     after(0.32, () => triggerSkyWash(mid, 0xff7292, 0.1, 1.12));
     for (let i = 0; i < count; i++) {
       let best = -1,
         x,
         y;
       for (let j = 0; j < 28; j++) {
-        // 这一发从左上角升空、炸开，所以只铺左半边；右半边要热闹必须中间另发一发
-        const u = -Math.abs(rand(-0.89, 0.89)) * halfX;
-        const h = rand(-0.27, 0.206) * halfY;
+        // 满天菊只往这一侧铺：左边那发铺左半边，右边那发铺右半边
+        const u = side * Math.abs(rand(-0.89, 0.89)) * halfX;
+        const h = side > 0 ? rand(-0.4, 0.3) * halfY : rand(-0.27, 0.206) * halfY;
         if (Math.abs(u) < Math.max(halfX * 0.095, 2.6)) continue;
         let nearest = Infinity;
         for (const [cx, cy] of centers) nearest = Math.min(nearest, (cx - u) ** 2 + (cy - h) ** 2);
@@ -444,5 +520,5 @@ export function createSenrin(root, triggerFlash, triggerSkyWash, spawnPyroSmoke)
     }
     trails?.update(dt);
   }
-  return { emerald, kamuro, update };
+  return { emerald, emeraldRight, kamuro, update };
 }
