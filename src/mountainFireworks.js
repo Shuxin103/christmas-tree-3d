@@ -805,13 +805,6 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
   const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠千轮细丝 3=超长炭金垂柳雨 4=破裂星（飞到周边后二次爆）
   const pBreakAt = new Float32Array(MAX_PARTICLES); // 破裂星在生命期的这个进度上炸开（0 = 不炸）
   let pCursor = 0;
-  // 后面加入的款式统一走「精品礼花」材质（kind=6）：高清造型星芒 + 更饱满的光点
-  const PREMIUM_STYLES = new Set([
-    'japan_ogiri_enshatsu', 'japan_tsuchiura_lightfall', 'china_national_matrix', 'hk_victoria_harbour',
-    'japan_torii_gate', 'australia_balloon', 'japan_sumida_giant', 'japan_suwa_lake_stars',
-    'japan_adachi_gold', 'japan_atami_niagara', 'japan_kamakura_ice', 'japan_kanmon_dual',
-  ]);
-  let activeStyleKind = 0;
 
   const fwGeo = new THREE.BufferGeometry();
   fwGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -867,8 +860,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         vAlpha = fadeOut * (0.76 + 0.24 * fadeIn) * tw * lateCrackle;
 
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        float scaleFactor = aKind > 5.5
-          ? (0.54 + 0.44 * aLife) // 精品礼花：光点更饱满，轮廓更实
+        float scaleFactor = aKind > 4.5
+          ? (0.54 + 0.44 * aLife) // 无人机编队：光点更饱满，轮廓更实
           : (aKind > 0.5 && aKind < 1.5
             ? (0.72 + 0.28 * aLife)
             : (aKind > 2.5 ? (0.42 + 0.52 * aLife) : (0.30 + 0.58 * aLife)));
@@ -889,25 +882,16 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         float d = length(uv);
         if (d > 0.5) discard;
 
-        if (vKind > 5.5) {
-          // 模式 6：精品礼花（高清造型星芒 + 更亮的炽核），给后面加入的款式用
-          float core = exp(-d * d * 178.0);
-          float ring = exp(-d * d * 46.0) * 0.62;
-          float microStar = (exp(-abs(uv.x) * 54.0) * exp(-abs(uv.y) * 11.0)
-                           + exp(-abs(uv.y) * 54.0) * exp(-abs(uv.x) * 11.0)) * 0.32;
-          float halo = exp(-d * d * 11.0) * 0.14;
-          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.66);
-          float lum = clamp((core + ring + microStar * vLife + halo) * vAlpha, 0.0, 1.0);
-          gl_FragColor = vec4(col * (1.06 + core * 0.66), lum);
-        } else if (vKind > 0.5 && vKind < 1.5) {
+        if ((vKind > 0.5 && vKind < 1.5) || vKind > 4.5) {
           // 模式 1：写实高清造型礼花星珠（针尖炽核 + 清晰高饱和色环，不糊脸、像真实夜拍造型弹！）
           float core = exp(-d * d * 165.0);
           float ring = exp(-d * d * 42.0) * 0.58;
           float microStar = (exp(-abs(uv.x) * 48.0) * exp(-abs(uv.y) * 12.0)
-                           + exp(-abs(uv.y) * 48.0) * exp(-abs(uv.x) * 12.0)) * 0.24;
-          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.58);
-          float lum = clamp((core + ring + microStar * vLife) * vAlpha, 0.0, 0.96);
-          gl_FragColor = vec4(col * (0.96 + core * 0.52), lum);
+                           + exp(-abs(uv.y) * 48.0) * exp(-abs(uv.x) * 12.0)) * 0.26;
+          float halo = exp(-d * d * 11.0) * 0.13; // 外圈柔光晕：光点有体积感
+          vec3 col = mix(vColor, vec3(1.0, 0.99, 0.98), core * 0.60);
+          float lum = clamp((core + ring + microStar * vLife + halo) * vAlpha, 0.0, 0.97);
+          gl_FragColor = vec4(col * (1.0 + core * 0.58), lum);
         } else {
           // 模式 0 / 2 / 3：物理黑体冷却燃烧星丸（针尖白炽核 + 紧凑焰环 + 细腻光学星芒 + 末段炭红余烬）
           float core = exp(-d * d * 215.0);
@@ -1202,7 +1186,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     pDrag[idx] = drag;
     pGrav[idx] = grav;
     pStrobe[idx] = strobe;
-    pKind[idx] = activeStyleKind || kind;
+    pKind[idx] = kind;
     pBreakAt[idx] = breakAt;
   };
 
@@ -1289,7 +1273,6 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
   /** 在高空引爆指定款高清烟花 */
   const detonate = (center, fwSpec, onBurst, cameraPos) => {
-    activeStyleKind = PREMIUM_STYLES.has(fwSpec.style) ? 6 : 0;
         const palette = fwSpec.colors.map((hex) => new THREE.Color(hex));
     const pick = (i) => palette[i % palette.length];
     computeFacingBasis(center, cameraPos);
@@ -1540,7 +1523,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             delay: 0.72 + t * 0.9 + i * 0.005,
             life: 6.0,
             size: 28.0,
-            kind: 6.0,
+            kind: 5.0,
           });
         }
       }
@@ -1556,7 +1539,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             .addScaledVector(tmpRight, Math.cos(a) * rad)
             .addScaledVector(tmpUp, 0.25 + ring * 1.05)
             .addScaledVector(tmpFwd, Math.sin(a) * rad * 0.45);
-          reveal.push({ p, col: ring === 1 ? colGold : colWhite, delay: ring * 0.09 + (i / cnt) * 0.1, life: 6.0, size: 12.5, kind: 6.0 });
+          reveal.push({ p, col: ring === 1 ? colGold : colWhite, delay: ring * 0.09 + (i / cnt) * 0.1, life: 6.0, size: 12.5, kind: 5.0 });
         }
       }
 
@@ -1570,7 +1553,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           .addScaledVector(tmpUp, 0.6 + Math.cos(a) * rr * 1.5)
           .addScaledVector(tmpRight, Math.sin(a) * Math.cos(th) * rr)
           .addScaledVector(tmpFwd, Math.sin(a) * Math.sin(th) * rr * 0.5);
-        reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 6.0, size: 11.0, kind: 6.0 });
+        reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 6.0, size: 11.0, kind: 5.0 });
       }
 
       // 4) 主枝编队：十四根棕榈枝，光点严格等距，中央枝先亮再向外展开
@@ -1596,7 +1579,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             .addScaledVector(tmpFwd, bi % 2 === 0 ? 0.6 : -0.6);
           // 沿枝由金到白再到青绿，编队逐段变色
           const col = frac < 0.3 ? colGold : frac < 0.6 ? colWhite : bi % 2 === 0 ? colMint : colCyan;
-          reveal.push({ p: bp, col, delay: 0.72 + rank * 0.055 + frac * 0.34, life: 5.2, size: 19.0, kind: 6.0 });
+          reveal.push({ p: bp, col, delay: 0.72 + rank * 0.055 + frac * 0.34, life: 5.2, size: 19.0, kind: 5.0 });
           if (s === 24) tipAnchors.push(bp.clone());
           crownAnchors.push(bp.clone()); // 每段枝都挂落点，垂下的烟花当叶子，整棵树才丰满
         }
@@ -1615,7 +1598,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             delay: 1.6 + rank * 0.05 + k * 0.12,
             life: 2.4,
             size: 7.6,
-            kind: 6.0,
+            kind: 5.0,
             rise: 1.0 + Math.random() * 1.2,
           });
         }
@@ -1645,7 +1628,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         fallMin: 1.4,
         fallMax: 3.4,
         size: 12.0,
-        kind: 6.0,
+        kind: 5.0,
         life: 3.2,
         colors: [0x22efa0, 0x2fd8ff, 0x9dffcf],
       });
@@ -1665,7 +1648,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 6.4 + Math.random() * 2.2;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.62 + 0.9, Math.sin(a) * sp * 0.42);
         const col = i % 6 === 0 ? colWhite : i % 4 === 0 ? colBlue : i % 5 === 0 ? colRed : colGold;
-        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 7 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 7 === 0 ? 1 : 0, 1);
       }
       triggerFlash(center, 0xffdca8, 7, 4.5, 0.3);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1682,7 +1665,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 3.6 + Math.random() * 2.4;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.72 - 1.4, Math.sin(a) * sp * 0.5);
         const col = i % 4 === 0 ? colWhite : i % 3 === 0 ? colAmber : colGold;
-        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.6, 10.5, 0.958, 2.7, 0, 3.0);
+        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.6, 10.5, 0.958, 2.7, 0, 1);
       }
       triggerFlash(center, 0xfff0c0, 6, 3.6, 0.26);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1700,7 +1683,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 2.9 + Math.random() * 1.1;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.78 + 0.4, Math.sin(a) * sp * 0.45);
         const col = i % 5 === 0 ? colWhite : i % 4 === 0 ? colCyan : i % 7 === 0 ? colRed : colGold;
-        spawnParticle(center, tmpVel, col, 2.8 + Math.random() * 0.6, 13.0, 0.962, 1.8, i % 6 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 2.8 + Math.random() * 0.6, 13.0, 0.962, 1.8, i % 6 === 0 ? 1 : 0, 1);
       }
       triggerFlash(center, 0xffe6b0, 8, 5.5, 0.3);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1718,7 +1701,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 6.0 + Math.random() * 2.4;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.66 + 0.8, Math.sin(a) * sp * 0.45);
         const col = i % 6 === 0 ? colCyan : i % 5 === 0 ? colPink : i % 7 === 0 ? colWhite : colGold;
-        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 2.9 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 1);
       }
       triggerFlash(center, 0xfff0f6, 8, 5, 0.3);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1744,7 +1727,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
               y,
               center.z + (Math.random() - 0.5) * 0.9
             );
-            reveal.push({ p, col: k === 1 ? colPale : colVermilion, delay: 0.2 + t * 1.15 + (side > 0 ? 0.07 : 0), life: 5.6, size: 15.0, kind: 6.0 });
+            reveal.push({ p, col: k === 1 ? colPale : colVermilion, delay: 0.2 + t * 1.15 + (side > 0 ? 0.07 : 0), life: 5.6, size: 15.0, kind: 5.0 });
           }
         }
       }
@@ -1755,14 +1738,14 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const y = topY + Math.pow(Math.abs(u - 0.5) * 2, 2.4) * 1.15;
         for (let k = 0; k < 2; k++) {
           const p = new THREE.Vector3(center.x + x + (Math.random() - 0.5) * 0.3, y, center.z + (Math.random() - 0.5) * 0.9);
-          reveal.push({ p, col: k === 0 ? colGold : colVermilion, delay: 1.4 + u * 0.5, life: 5.6, size: 14.0, kind: 6.0 });
+          reveal.push({ p, col: k === 0 ? colGold : colVermilion, delay: 1.4 + u * 0.5, life: 5.6, size: 14.0, kind: 5.0 });
         }
       }
       // 额束：中央一小段横木
       for (let i = 0; i <= 8; i++) {
         const u = i / 8;
         const p = new THREE.Vector3(center.x + (u - 0.5) * 3.0, topY - 1.6, center.z + (Math.random() - 0.5) * 0.7);
-        reveal.push({ p, col: colPale, delay: 1.55 + u * 0.22, life: 5.6, size: 13.0, kind: 6.0 });
+        reveal.push({ p, col: colPale, delay: 1.55 + u * 0.22, life: 5.6, size: 13.0, kind: 5.0 });
       }
       // 整棵树在同一时刻熄灭：寿命 = 6 秒 + 与最后一架到位的时差（树干与树枝完全同步）
       let maxDelay = 0;
@@ -1796,7 +1779,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         );
         tmpVel.set((Math.random() - 0.5) * 0.5, 1.3 + Math.random() * 0.9, (Math.random() - 0.5) * 0.4);
         const col = i % 5 === 0 ? colPale : i % 4 === 0 ? colCyan : i % 3 === 0 ? colGold : colRed;
-        spawnParticle(p, tmpVel, col, 4.6 + Math.random() * 0.8, 17.0, 0.985, -0.5, 0, 0.0);
+        spawnParticle(p, tmpVel, col, 4.6 + Math.random() * 0.8, 17.0, 0.985, -0.5, 0, 1);
       }
       // 竖直尾迹：从地面一路串上去
       for (let i = 0; i < 62; i++) {
@@ -1806,7 +1789,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           center.z + (Math.random() - 0.5) * 0.8
         );
         tmpVel.set(0, 2.6 + Math.random() * 1.0, 0);
-        spawnParticle(p, tmpVel, i % 3 === 0 ? colGold : colPale, 2.4 + Math.random() * 0.6, 10.5, 0.965, 0.6, 0, 0.0);
+        spawnParticle(p, tmpVel, i % 3 === 0 ? colGold : colPale, 2.4 + Math.random() * 0.6, 10.5, 0.965, 0.6, 0, 1);
       }
       triggerFlash(center, 0xffd0d8, 9, 5, 0.4, false, 0.6);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1824,7 +1807,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 12.6 + Math.random() * 2.2;
         tmpVel.set(Math.sin(u) * Math.cos(a) * sp, Math.cos(u) * sp * 0.92, Math.sin(u) * Math.sin(a) * sp * 0.55);
         const col = i % 11 === 0 ? colPink : i % 4 === 0 ? colPale : colGold;
-        spawnParticle(center, tmpVel, col, 4.8 + Math.random() * 0.8, 13.0, 0.972, 1.9, i % 8 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 4.8 + Math.random() * 0.8, 13.0, 0.972, 1.9, i % 8 === 0 ? 1 : 0, 1);
       }
       triggerFlash(center, 0xfff0c0, 12, 7, 0.36);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1841,13 +1824,13 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 3.2 + Math.random() * 2.2;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.85 + 0.6, Math.sin(a) * sp * 0.5);
         const col = i % 5 === 0 ? colCyan : i % 4 === 0 ? colGold : colPale;
-        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.5, 11.0, 0.958, 2.8, 0, 3.0);
+        spawnParticle(center, tmpVel, col, 1.7 + Math.random() * 0.5, 11.0, 0.958, 2.8, 0, 1);
       }
       // 贴水的白色水柱
       for (let i = 0; i < 22; i++) {
         const p = new THREE.Vector3(center.x + (Math.random() - 0.5) * 2.2, center.y - 0.6, center.z + (Math.random() - 0.5) * 1.4);
         tmpVel.set((Math.random() - 0.5) * 1.2, 5.2 + Math.random() * 2.4, (Math.random() - 0.5) * 0.6);
-        spawnParticle(p, tmpVel, colPale, 1.2 + Math.random() * 0.4, 9.5, 0.955, 1.4, 0, 3.0);
+        spawnParticle(p, tmpVel, colPale, 1.2 + Math.random() * 0.4, 9.5, 0.955, 1.4, 0, 1);
       }
       triggerFlash(center, 0xdff6ff, 6, 3.4, 0.26);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1864,7 +1847,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 7.2 + Math.random() * 2.6;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.66 + 0.8, Math.sin(a) * sp * 0.45);
         const col = i % 6 === 0 ? colPale : i % 5 === 0 ? colAmber : colGold;
-        spawnParticle(center, tmpVel, col, 3.4 + Math.random() * 0.7, 13.0, 0.968, 1.9, i % 6 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 3.4 + Math.random() * 0.7, 13.0, 0.968, 1.9, i % 6 === 0 ? 1 : 0, 1);
       }
       // 持续倾泻的金色雨帘
       const anchors = [];
@@ -1881,7 +1864,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         fallMin: 2.0,
         fallMax: 4.2,
         size: 10.5,
-        kind: 6.0,
+        kind: 1.0,
         life: 2.8,
         colors: [0xffd166, 0xfff3c4, 0xffa94d],
       });
@@ -1905,7 +1888,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         );
         tmpVel.set(u * 1.1, -1.2 - Math.random() * 1.4, (Math.random() - 0.5) * 0.6);
         const col = i % 5 === 0 ? colAmber : i % 4 === 0 ? colPale : colGold;
-        spawnParticle(p, tmpVel, col, 3.6 + Math.random() * 1.0, 12.5, 0.975, 2.1, i % 7 === 0 ? 1 : 0, 3.0);
+        spawnParticle(p, tmpVel, col, 3.6 + Math.random() * 1.0, 12.5, 0.975, 2.1, i % 7 === 0 ? 1 : 0, 1);
       }
       const anchors = [];
       for (let i = 0; i < 54; i++) {
@@ -1920,7 +1903,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         fallMin: 2.4,
         fallMax: 5.0,
         size: 11.0,
-        kind: 6.0,
+        kind: 1.0,
         life: 3.0,
         colors: [0xfff6d8, 0xffd166, 0xffa94d],
       });
@@ -1942,13 +1925,13 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const vy = Math.sin(a) * sp * 0.7 + 1.2;
         tmpVel.set(Math.cos(a) * sp, vy, Math.sin(a) * sp * 0.5);
         const col = i % 5 === 0 ? colGold : i % 4 === 0 ? colCyan : colPale;
-        spawnParticle(center, tmpVel, col, 2.6 + Math.random() * 0.6, 12.0, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 2.6 + Math.random() * 0.6, 12.0, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 1);
         // 倒影：关于雪地平面对称
         if (i % 3 < 1) {
           const mir = center.clone();
           mir.y = 2 * groundY - (center.y + vy * 0.6);
           tmpVel.set(Math.cos(a) * sp * 0.8, -Math.abs(vy) * 0.7, Math.sin(a) * sp * 0.4);
-          spawnParticle(mir, tmpVel, i % 3 === 0 ? colPale : colIce, 2.4 + Math.random() * 0.5, 14.5, 0.962, 1.9, 0, 2.0);
+          spawnParticle(mir, tmpVel, i % 3 === 0 ? colPale : colIce, 2.4 + Math.random() * 0.5, 14.5, 0.962, 1.9, 0, 1);
         }
       }
       // 雪地上的一层水光
@@ -1972,7 +1955,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const sp = 6.6 + Math.random() * 2.6;
         tmpVel.set(Math.cos(a) * sp, Math.sin(a) * sp * 0.68 + 0.9, Math.sin(a) * sp * 0.48);
         const col = i % 6 === 0 ? colCyan : i % 5 === 0 ? colRose : i % 7 === 0 ? colPale : colGold;
-        spawnParticle(center, tmpVel, col, 3.0 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 2.0);
+        spawnParticle(center, tmpVel, col, 3.0 + Math.random() * 0.7, 12.5, 0.962, 1.7, i % 6 === 0 ? 1 : 0, 1);
       }
       triggerFlash(center, 0xfff2f6, 10, 6, 0.34);
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -2676,7 +2659,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       }
       for (let k = 0; k < 3; k++) {
         tmpVel.set((Math.random() - 0.5) * 0.9, -1.8 - Math.random() * 1.4, (Math.random() - 0.5) * 0.9);
-        spawnParticle(rPos, tmpVel, tmpCol, 0.42, 10.5, 0.95, 1.5, 0, 2.0);
+        spawnParticle(rPos, tmpVel, tmpCol, 0.42, 10.5, 0.95, 1.5, 0, 1);
       }
 
       if (p >= 1) {
@@ -2708,7 +2691,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         );
         tmpVel.set((Math.random() - 0.5) * 1.1, -5.2 - Math.random() * 6.5, (Math.random() - 0.5) * 0.8);
         tmpCol.setHex(ms.colors[k % ms.colors.length]);
-        spawnParticle(p, tmpVel, tmpCol, 2.3 + Math.random() * 0.95, 11.8, 0.985, 3.6, k % 4 === 0 ? 1 : 0, 2.0);
+        spawnParticle(p, tmpVel, tmpCol, 2.3 + Math.random() * 0.95, 11.8, 0.985, 3.6, k % 4 === 0 ? 1 : 0, 1);
       }
       if (ms.age >= ms.duration) {
         meteorStreams.splice(i, 1);
@@ -2733,10 +2716,10 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const ease = 1 - Math.pow(1 - t, 2.4);
         tmpPos.lerpVectors(it.from, it.p, ease);
         tmpVel.set(0, it.rise ? it.rise : 0.1, 0);
-        spawnParticle(tmpPos, tmpVel, it.col, 0.24, it.size * 0.30, 0.9, 0.02, 0, 0.0);
+        spawnParticle(tmpPos, tmpVel, it.col, 0.24, it.size * 0.30, 0.9, 0.02, 0, 1);
         if (t >= 1) {
           // 到位：成为编队里的一盏灯，保持约 5 秒
-          spawnParticle(it.p, tmpVel, it.col, it.life, it.size, 0.9, it.rise ? 0.5 : 0.04, 1, it.kind ?? 5.0);
+          spawnParticle(it.p, tmpVel, it.col, it.life, it.size, 0.9, it.rise ? 0.5 : 0.04, 1, 1);
           dr.flying.splice(k, 1);
           dr.landed++;
         }
@@ -2771,7 +2754,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
               ? 0xffd858
               : 0x56ecff;
         tmpCol.setHex(cHex);
-        spawnParticle(p, tmpVel, tmpCol, ts.life ?? 2.2 + Math.random() * 0.9, ts.size ?? 10.2, 0.978, 2.2, k % 3 === 0 ? 1 : 0, ts.kind ?? 2.0);
+        spawnParticle(p, tmpVel, tmpCol, ts.life ?? 2.2 + Math.random() * 0.9, ts.size ?? 10.2, 0.978, 2.2, k % 3 === 0 ? 1 : 0, 1);
       }
       if (ts.age >= ts.duration) {
         treeStreams.splice(i, 1);
@@ -2808,18 +2791,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           const elev = (Math.random() - 0.5) * 0.9;
           const sp = 3.6 + Math.random() * 5.5;
           tmpVel.set(Math.cos(az) * sp, elev * sp + 1.2, Math.sin(az) * sp);
-          spawnParticle(
-            cb.pos,
-            tmpVel,
-            k % 4 === 0 ? new THREE.Color(0xfff7cf) : crackleColor,
-            0.72 + Math.random() * 0.55,
-            4.2 + Math.random() * 2.0,
-            0.90,
-            5.2,
-            1,
-            0.0,
-            new THREE.Color(0xffa84d)
-          );
+          spawnParticle(cb.pos, tmpVel, k % 4 === 0 ? new THREE.Color(0xfff7cf) : crackleColor, 0.72 + Math.random() * 0.55, 4.2 + Math.random() * 2.0, 0.90, 5.2, 1, 1, new THREE.Color(0xffa84d));
         }
         crackleBursts.splice(i, 1);
       }
@@ -2828,7 +2800,6 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     senrin.update(dt);
 
     // 常规礼花的二次裂变
-    activeStyleKind = 0; // 裂变火星沿用通用材质
     for (let i = subBursts.length - 1; i >= 0; i--) {
       const sb = subBursts[i];
       sb.delay -= dt;
