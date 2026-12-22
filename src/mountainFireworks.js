@@ -1616,15 +1616,16 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       // 6) 编队沉降：缓慢下落的白金光点雨（区别于生命之树的急坠金瀑）
       treeStreams.push({
         anchors: crownAnchors.concat(tipAnchors),
-        age: -3.9, // 树成形（最后一架到位）之后才开始往下落
-        duration: 3.0, // 持续约 3 秒后收住
-        rate: 68,
-        fallMin: 1.2,
-        fallMax: 3.2,
-        size: 10.0,
+        age: -4.2, // 等最后一架到位、整棵树完全成型之后，才从枝上开始往下放烟花
+        duration: 5.2, // 一直放到树熄灭前才收住
+        rate: 34,
+        perTick: 2, // 成串成簇地垂下
+        fallMin: 1.4,
+        fallMax: 3.4,
+        size: 12.0,
         kind: 5.0,
-        life: 2.4,
-        colors: [0xffd166, 0xfff3c4, 0xffa94d],
+        life: 3.2,
+        colors: [0x22efa0, 0x2fd8ff, 0x9dffcf],
       });
 
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -2735,7 +2736,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       } else {
         emitCount = Math.max(4, Math.floor(dt * 120));
       }
-      for (let k = 0; k < emitCount; k++) {
+      const perTick = ts.perTick || 1; // 一次发射几颗：成串成簇地垂下
+      for (let k = 0; k < emitCount * perTick; k++) {
         const anchor = ts.anchors[Math.floor(Math.random() * ts.anchors.length)];
         const p = anchor.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
         tmpVel.set((Math.random() - 0.5) * 1.4, -(ts.fallMin ?? 2.2) - Math.random() * (ts.fallMax ?? 3.4), (Math.random() - 0.5) * 0.6);
