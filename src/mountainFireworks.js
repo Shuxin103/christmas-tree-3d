@@ -80,12 +80,12 @@ export const FIREWORK_CATALOG = [
     colors: [0xffcf54, 0x4ef09c, 0x66e6ff, 0xfff5c4],
   },
   {
-    id: 'china_drone_show',
+    id: 'china_drone_life_tree',
     category: 'china',
     icon: '🛸',
-    shortName: '无人机表演',
-    name: '中国浏阳 · 无人机编队灯光秀（生命之树编队）',
-    style: 'china_drone_show',
+    shortName: '无人机生命之树',
+    name: '中国浏阳 · 无人机生命之树编队灯光秀',
+    style: 'china_drone_life_tree',
     colors: [0xffffff, 0x9cf0ff, 0xffd166, 0x4ef09c],
   },
   {
@@ -1377,7 +1377,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     // 1D. 中国浏阳 · 无人机编队灯光秀（沿用原「生命之树」的棕榈枝造型，
     //     但按无人机表演重做：编队点阵、逐段点亮成形、整片同步呼吸明灭、
     //     金色羽毛改成缓缓补位的上升光点、沉降光雨明显放慢。）
-    if (fwSpec.style === 'china_drone_show') {
+    if (fwSpec.style === 'china_drone_life_tree') {
       const treeBase = new THREE.Vector3(center.x, center.y - 7.0, center.z);
       // 无人机编队不放大范围闪光：全局点光会把漫天飞雪照亮，编队反而被雪幕盖住
       triggerFlash(new THREE.Vector3(center.x, center.y + 0.4, center.z), 0xdff4ff, 7, 1.2, 0.45, false, 0.42);
@@ -1416,7 +1416,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           .addScaledVector(tmpUp, 0.6 + Math.cos(a) * rr * 1.5)
           .addScaledVector(tmpRight, Math.sin(a) * Math.cos(th) * rr)
           .addScaledVector(tmpFwd, Math.sin(a) * Math.sin(th) * rr * 0.5);
-        reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 4.8, size: 11.0 });
+        reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 5.0, size: 11.0 });
       }
 
       // 3) 主枝编队：十四根棕榈枝，光点严格等距，中央枝先亮再向外展开
@@ -1427,7 +1427,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       boughOrder.forEach((bo, rank) => {
         const ba = bo.ba;
         const bi = bo.idx;
-        const len = (9.6 + (bi % 3) * 2.6) * 1.02;
+        const len = (9.6 + (bi % 3) * 2.6) * 0.80;
         const dirX = Math.sin(ba) * len;
         const dirY = 7.5 + Math.cos(ba * 0.5) * 5.5;
         const droop = 3.4 + Math.abs(ba) * 1.5;
@@ -1442,7 +1442,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             .addScaledVector(tmpFwd, bi % 2 === 0 ? 0.6 : -0.6);
           // 沿枝由金到白再到青绿，编队逐段变色
           const col = frac < 0.3 ? colGold : frac < 0.6 ? colWhite : bi % 2 === 0 ? colMint : colCyan;
-          reveal.push({ p: bp, col, delay: 0.72 + rank * 0.055 + frac * 0.34, life: 6.2, size: 17.0 });
+          reveal.push({ p: bp, col, delay: 0.72 + rank * 0.055 + frac * 0.34, life: 5.2, size: 19.0 });
           if (s === 24) tipAnchors.push(bp.clone());
           if (s >= 12 && s % 2 === 0) crownAnchors.push(bp.clone());
         }
@@ -1466,12 +1466,23 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         }
       });
 
-      droneReveals.push({ items: reveal, age: 0, index: 0, done: 0 });
+      // 每架无人机从远山另一侧起飞，划过夜空落到自己的编队位置
+      const droneSide = center.x >= 0 ? 1 : -1;
+      for (const it of reveal) {
+        it.from = new THREE.Vector3(
+          center.x + (it.p.x - center.x) * 0.34 + droneSide * (17 + Math.random() * 13),
+          5.2 + Math.random() * 3.4,
+          -78 - Math.random() * 16
+        );
+        it.flight = 1.15 + Math.random() * 0.55;
+      }
+
+      droneReveals.push({ items: reveal, age: 0, index: 0, flying: [], landed: 0 });
 
       // 5) 编队沉降：缓慢下落的白金光点雨（区别于生命之树的急坠金瀑）
       treeStreams.push({
         anchors: crownAnchors.concat(tipAnchors),
-        age: 0,
+        age: -5.0,
         duration: 4.6,
         rate: 5,
         fallMin: 0.6,
@@ -1931,10 +1942,10 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       targetX = side * (11.5 + Math.random() * 4.0);
       targetY = 16.6 + (Math.random() - 0.5) * 0.8;
       targetZ = -31.0 + (Math.random() - 0.5) * 1.6;
-    } else if (fwSpec.style === 'china_drone_show') {
+    } else if (fwSpec.style === 'china_drone_life_tree') {
       // 无人机编队：整棵编队树很宽，放到画面两侧居中，避开中央圣诞树
       const side = Math.random() < 0.5 ? -1 : 1;
-      targetX = side * (8.6 + Math.random() * 2.0);
+      targetX = side * (7.6 + Math.random() * 1.6);
       targetY = 16.6 + (Math.random() - 0.5) * 0.8;
       targetZ = -30.8 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
@@ -2050,16 +2061,33 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       }
     }
 
-    // 无人机编队：按时间表逐段点亮，编队树在夜空里一段段成形
+    // 无人机编队：无人机从远山后陆续起飞，划过夜空落到各自位置，编队树逐步成形
     for (let i = droneReveals.length - 1; i >= 0; i--) {
       const dr = droneReveals[i];
       dr.age += dt;
+      // 起飞
       while (dr.index < dr.items.length && dr.items[dr.index].delay <= dr.age) {
         const it = dr.items[dr.index++];
-        tmpVel.set(0, it.rise ? it.rise : 0.1, 0);
-        spawnParticle(it.p, tmpVel, it.col, it.life, it.size, 0.9, it.rise ? 0.5 : 0.04, 1, 5.0);
+        it.launchT = dr.age;
+        it.t = 0;
+        dr.flying.push(it);
       }
-      if (dr.index >= dr.items.length && dr.age > 3.4) {
+      // 飞行途中：每架无人机拖着一条细光痕
+      for (let k = dr.flying.length - 1; k >= 0; k--) {
+        const it = dr.flying[k];
+        const t = Math.min(1, (dr.age - it.launchT) / it.flight);
+        const ease = 1 - Math.pow(1 - t, 2.4);
+        tmpPos.lerpVectors(it.from, it.p, ease);
+        tmpVel.set(0, it.rise ? it.rise : 0.1, 0);
+        spawnParticle(tmpPos, tmpVel, it.col, 0.24, it.size * 0.30, 0.9, 0.02, 0, 0.0);
+        if (t >= 1) {
+          // 到位：成为编队里的一盏灯，保持约 5 秒
+          spawnParticle(it.p, tmpVel, it.col, it.life, it.size, 0.9, it.rise ? 0.5 : 0.04, 1, 5.0);
+          dr.flying.splice(k, 1);
+          dr.landed++;
+        }
+      }
+      if (dr.index >= dr.items.length && dr.flying.length === 0 && dr.age > 9.5) {
         droneReveals.splice(i, 1);
       }
     }
