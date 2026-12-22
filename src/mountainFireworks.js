@@ -1263,8 +1263,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       const colCyan = new THREE.Color(0x42e4ff);
 
       // 树根与树干基座：矮而粗，撑住整棵树
-      for (let i = 0; i < 170; i++) {
-        const h = (i / 170) * 3.4;
+      for (let i = 0; i < 120; i++) {
+        const h = (i / 120) * 3.4;
         const spread = Math.max(0.3, (1.0 - h / 3.4) * 1.5);
         const p = treeBase
           .clone()
@@ -1284,8 +1284,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const dirX = Math.sin(ba) * len;
         const dirY = 5.2 + Math.cos(ba * 0.5) * 4.6;
         const droop = 3.4 + Math.abs(ba) * 1.5; // 越外侧越垂
-        for (let s = 1; s <= 26; s++) {
-          const frac = s / 26;
+        for (let s = 1; s <= 18; s++) {
+          const frac = s / 18;
           const bx = dirX * frac;
           const by = 3.0 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
           const bp = treeBase
@@ -1296,13 +1296,13 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           tmpVel.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.25, 0);
           const col = frac > 0.72 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
           spawnParticle(bp, tmpVel, col, 4.8 + Math.random() * 0.9, 11.0, 0.86, 0.05, s % 4 === 0 ? 1 : 0, 1.0);
-          if (s === 26) tipAnchors.push(bp.clone());
-          if (s >= 16 && s % 2 === 0) crownAnchors.push(bp.clone());
+          if (s === 18) tipAnchors.push(bp.clone());
+          if (s >= 11 && s % 2 === 0) crownAnchors.push(bp.clone());
         }
 
         // 枝上的「金色羽毛」：从枝线往外喷出的细小金花，千发羽毛状
         const featherDir = new THREE.Vector3(Math.sin(ba), Math.cos(ba) * 0.42 - 0.12, 0).normalize();
-        for (let k = 0; k < 46; k++) {
+        for (let k = 0; k < 24; k++) {
           const along = Math.random();
           const origin = treeBase
             .clone()
@@ -1318,7 +1318,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       });
 
       // 树心的暖光：让树心透出光
-      for (let i = 0; i < 150; i++) {
+      for (let i = 0; i < 80; i++) {
         const p = treeBase.clone().addScaledVector(tmpUp, 0.6 + Math.random() * 4.2);
         p.addScaledVector(tmpRight, (Math.random() - 0.5) * 1.1);
         tmpVel.set((Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.3);
@@ -1436,8 +1436,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       // 五连发由发射端完成（launchFirework 里已排好五发：左翼 → 右翼 → 凤首 → 双尾，
       // 间隔 0.14 秒），这里只负责每一发自身的锦火核心，别再叠第二层齐射。
       // 主体：狂舞的锦火核心（密集、短促、噼啪）
-      const arms = 26;
-      const perArm = 10;
+      const arms = 18;
+      const perArm = 8;
       for (let b = 0; b < arms; b++) {
         const u = (b / arms) * Math.PI * 2 + Math.random() * 0.2;
         const v = Math.acos(1 - 2 * ((b + 0.5) / arms));
@@ -1522,8 +1522,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       // 连成一条横贯天空的金线，而不是一颗孤零零的大球。
       const shellIdx = fwSpec.shellIdx ?? 0;
       triggerFlash(center, 0xffd86b, 16, 9);
-      const branches = 30;
-      const perBranch = 10;
+      const branches = 22;
+      const perBranch = 8;
       for (let b = 0; b < branches; b++) {
         const u = Math.random() * Math.PI * 2;
         const v = Math.acos(2 * Math.random() - 1);
@@ -1892,7 +1892,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     for (let i = treeStreams.length - 1; i >= 0; i--) {
       const ts = treeStreams[i];
       ts.age += dt;
-      const emitCount = Math.max(5, Math.floor(dt * 210));
+      const emitCount = Math.max(4, Math.floor(dt * 120));
       for (let k = 0; k < emitCount; k++) {
         const anchor = ts.anchors[Math.floor(Math.random() * ts.anchors.length)];
         const p = anchor.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
