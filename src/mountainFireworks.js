@@ -1437,25 +1437,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     // 4. 日本鸿巢 · 鳳凰乱舞（鸿巢「鳳凰乱舞」：五连发，五发几乎同时绽开拼成凤凰的翅、首与尾，锦火噼啪作响）
     if (fwSpec.style === 'mega_phoenix_dance') {
       triggerFlash(center, 0xffaa38, 26, 14);
-      // 五连发：左翼 → 右翼 → 凤首 → 双尾，间隔 0.14 秒，像真的一发接一发射上去
-      const shellPlan = [
-        { x: -15, y: 3.2 },
-        { x: 15, y: 3.2 },
-        { x: 0, y: 9.0 },
-        { x: -6.5, y: -5.2 },
-        { x: 6.5, y: -5.2 },
-      ];
-      shellPlan.forEach((off, i) => {
-        const pos = center.clone().add(new THREE.Vector3(off.x, off.y, (Math.random() - 0.5) * 3));
-        subBursts.push({
-          delay: i * 0.14,
-          pos,
-          colors: fwSpec.colors,
-          count: 165,
-          speed: 11.8,
-          strobe: 1, // 锦火：噼啪频闪
-        });
-      });
+      // 五连发由发射端完成（launchFirework 里已排好五发：左翼 → 右翼 → 凤首 → 双尾，
+      // 间隔 0.14 秒），这里只负责每一发自身的锦火核心，别再叠第二层齐射。
       // 主体：狂舞的锦火核心（密集、短促、噼啪）
       const arms = 26;
       const perArm = 10;
