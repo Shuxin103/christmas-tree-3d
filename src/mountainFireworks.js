@@ -685,7 +685,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
   const pDrag = new Float32Array(MAX_PARTICLES);
   const pGrav = new Float32Array(MAX_PARTICLES);
   const pStrobe = new Float32Array(MAX_PARTICLES);
-  const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠千轮细丝 3=超长炭金垂柳雨
+  const pKind = new Float32Array(MAX_PARTICLES); // 0=写实礼花星珠 1=4K锐利造型星珠 2=锦冠千轮细丝 3=超长炭金垂柳雨 4=破裂星（飞到周边后二次爆）
+  const pBreakAt = new Float32Array(MAX_PARTICLES); // 破裂星在生命期的这个进度上炸开（0 = 不炸）
   let pCursor = 0;
 
   const fwGeo = new THREE.BufferGeometry();
@@ -1037,7 +1038,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     grav = 2.6,
     strobe = 0,
     kind = 0,
-    colorEnd = null
+    colorEnd = null,
+    breakAt = 0
   ) => {
     const idx = pCursor;
     pCursor = (pCursor + 1) % MAX_PARTICLES;
@@ -1062,6 +1064,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     pGrav[idx] = grav;
     pStrobe[idx] = strobe;
     pKind[idx] = kind;
+    pBreakAt[idx] = breakAt;
   };
 
   /** 真实烟花爆炸瞬间的受照硝烟薄雾（让夜空礼花具备真实空气散射层次） */
@@ -1100,9 +1103,27 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
   const tmpCol = new THREE.Color();
   const tmpVel = new THREE.Vector3();
+  const tmpPos = new THREE.Vector3();
   const tmpRight = new THREE.Vector3(1, 0, 0);
   const tmpUp = new THREE.Vector3(0, 1, 0);
   const tmpFwd = new THREE.Vector3(0, 0, 1);
+  /**
+   * 破裂星：星飞到周边后再炸开一小簇火花。
+   * 这是「先割 / 破裂菊」的真实观感——中心先炸开，星飞出去，到周边再各自破裂，
+   * 于是四尺玉那样的巨菊是分层一层层亮起来的，不是一次全开。
+   */
+  const breakStar = (x, y, z, r, g, b) => {
+    tmpCol.setRGB(r, g, b).lerp(new THREE.Color(0xfff6e2), 0.42);
+    tmpPos.set(x, y, z);
+    for (let k = 0; k < 9; k++) {
+      const u = Math.random() * Math.PI * 2;
+      const v = Math.acos(2 * Math.random() - 1);
+      const sp = 3.4 + Math.random() * 4.8;
+      tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp);
+      spawnParticle(tmpPos, tmpVel, tmpCol, 0.48 + Math.random() * 0.42, 3.4 + Math.random() * 1.5, 0.93, 2.4, Math.random() < 0.3 ? 1 : 0, 0);
+    }
+  };
+
   const subBursts = [];
   const crackleBursts = []; // 真实礼花弹末段的钛粉噼啪裂变星火
   const meteorStreams = []; // 浏阳「天空之门蓝色流星雨」持续倾泻瀑布队列
@@ -1127,7 +1148,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
   /** 在高空引爆指定款高清烟花 */
   const detonate = (center, fwSpec, onBurst, cameraPos) => {
-    const palette = fwSpec.colors.map((hex) => new THREE.Color(hex));
+        const palette = fwSpec.colors.map((hex) => new THREE.Color(hex));
     const pick = (i) => palette[i % palette.length];
     computeFacingBasis(center, cameraPos);
 
@@ -1229,7 +1250,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return;
     }
 
-    // 1C. 中国浏阳 · 生命之树（真实天空剧院巨型参天金干 + 阿凡达式翡翠鎏金垂柳光瀑，跟随不同山峰位置与视角朝向绽放！）
+    // 1C. 中国浏阳 · 生命之树（真实浏阳「生命之树」：一棵参天的金树，
+    // 主干高耸、枝桠对称向外撑开，枝头垂下翡翠鎏金的柳瀑，像一棵开在夜空里的树）
     if (fwSpec.style === 'liuyang_life_tree') {
       const treeBase = new THREE.Vector3(center.x, center.y - 5.2, center.z);
       triggerFlash(new THREE.Vector3(center.x, center.y + 0.2, center.z), 0xffd254, 24, 12, 0.72);
@@ -1238,32 +1260,37 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       const colEmerald = new THREE.Color(0x3cf29c);
       const colCyan = new THREE.Color(0x42e4ff);
 
-      // 高耸鎏金树干 + 盘根（沿视角横向展开，在任意山峰边都正面立体呈现）
-      for (let i = 0; i < 160; i++) {
-        const h = (i / 160) * 7.0;
-        const spread = Math.max(0.45, (1.0 - h / 7.0) * 2.3);
-        const tx = (Math.random() - 0.5) * spread * 2.0 + Math.sin(h * 0.7) * 0.35;
+      // 高耸鎏金树干：越往上越细，带一点呼吸般的明暗
+      for (let i = 0; i < 190; i++) {
+        const h = (i / 190) * 9.2;
+        const spread = Math.max(0.4, (1.0 - h / 9.2) * 2.1);
+        const tx = (Math.random() - 0.5) * spread * 2.0 + Math.sin(h * 0.62) * 0.42;
         const tz = (Math.random() - 0.5) * 0.6;
         const p = treeBase
           .clone()
           .addScaledVector(tmpRight, tx)
           .addScaledVector(tmpUp, h)
           .addScaledVector(tmpFwd, tz);
-        tmpVel.set((Math.random() - 0.5) * 0.35, 0.15, (Math.random() - 0.5) * 0.2);
-        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.6 + Math.random() * 0.7, 9.2, 0.85, 0.02, i % 6 === 0 ? 1 : 0, 1.0);
+        tmpVel.set((Math.random() - 0.5) * 0.32, 0.2, (Math.random() - 0.5) * 0.2);
+        spawnParticle(p, tmpVel, i % 3 === 0 ? colWarm : colGold, 4.8 + Math.random() * 0.8, 9.6, 0.85, 0.02, i % 6 === 0 ? 1 : 0, 1.0);
       }
 
-      // 广袤对称弧形巨型枝桠（随落点面向视角展开，树冠顶沿稳稳落在夜空视野内不被裁切）
+      // 对称枝桠：向外撑开后末端下垂（柳枝的弧）；主枝 14 条，之间再插一层短枝，树形才撑得开
       const crownAnchors = [];
-      const boughAngles = [-2.55, -2.2, -1.85, -1.45, -1.05, -0.7, -0.4, 0.4, 0.7, 1.05, 1.45, 1.85, 2.2, 2.55];
+      const tipAnchors = [];
+      const boughAngles = [-2.62, -2.26, -1.9, -1.48, -1.06, -0.68, -0.36, 0.36, 0.68, 1.06, 1.48, 1.9, 2.26, 2.62];
       boughAngles.forEach((ba, bi) => {
-        const len = 8.2 + (bi % 3) * 2.4;
+        const len = 9.4 + (bi % 3) * 2.8;
         const dirX = Math.sin(ba) * len;
-        const dirY = 6.0 + Math.cos(ba * 0.5) * 3.6;
-        for (let s = 1; s <= 18; s++) {
-          const frac = s / 18;
+        const dirY = 6.8 + Math.cos(ba * 0.5) * 4.0;
+        const droop = Math.abs(ba) > 1.6 ? 2.6 : 1.0; // 越外侧越垂
+        // 短枝层：主枝之间再长一层短的，树冠才密
+        const shortB = ba + (bi % 2 === 0 ? 0.22 : -0.22);
+        for (let s = 1; s <= 34; s++) {
+          const frac = s / 20;
           const bx = dirX * frac;
-          const by = 5.4 + Math.sin(frac * Math.PI * 0.62) * (dirY - 4.8);
+          // 枝线先上扬再下垂，末端垂得最厉害
+          const by = 5.6 + Math.sin(frac * Math.PI * 0.62) * (dirY - 4.6) - Math.pow(frac, 2.2) * droop;
           const bz = (Math.random() - 0.5) * 1.2;
           const bp = treeBase
             .clone()
@@ -1271,17 +1298,42 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
             .addScaledVector(tmpUp, by)
             .addScaledVector(tmpFwd, bz);
           tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
-          const col = frac > 0.68 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
-          spawnParticle(bp, tmpVel, col, 4.6 + Math.random() * 0.8, 8.8, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
-          if (s >= 10 && s % 2 === 0) crownAnchors.push(bp.clone());
+          const col = frac > 0.66 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
+          spawnParticle(bp, tmpVel, col, 4.8 + Math.random() * 0.9, 9.0, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
+          if (s === 34) tipAnchors.push(bp.clone());
+          if (s >= 20 && s % 2 === 0) crownAnchors.push(bp.clone());
+        }
+        const shortLen = len * 0.58;
+        const sdirX = Math.sin(shortB) * shortLen;
+        const sdirY = 6.0 + Math.cos(shortB * 0.5) * 3.2;
+        for (let s = 1; s <= 22; s++) {
+          const frac = s / 22;
+          const bx = sdirX * frac;
+          const by = 5.2 + Math.sin(frac * Math.PI * 0.62) * (sdirY - 4.4) - Math.pow(frac, 2.2) * (droop * 0.7);
+          const bp = treeBase
+            .clone()
+            .addScaledVector(tmpRight, bx)
+            .addScaledVector(tmpUp, by)
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.0);
+          tmpVel.set((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2, 0);
+          const col = frac > 0.6 ? (bi % 2 === 0 ? colEmerald : colCyan) : colGold;
+          spawnParticle(bp, tmpVel, col, 4.6 + Math.random() * 0.9, 8.4, 0.86, 0.04, s % 4 === 0 ? 1 : 0, 1.0);
+          if (s >= 12 && s % 2 === 0) crownAnchors.push(bp.clone());
         }
       });
 
-      // 启动持续 3.2 秒的「生命之树翡翠鎏金垂柳光瀑」从枝头倾泻而下！
+      // 树心的暖光：让树干的中心透出光
+      for (let i = 0; i < 120; i++) {
+        const p = treeBase.clone().addScaledVector(tmpUp, 1.2 + Math.random() * 6.4);
+        tmpVel.set((Math.random() - 0.5) * 0.5, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.4);
+        spawnParticle(p, tmpVel, colWarm, 3.4 + Math.random() * 0.9, 8.4, 0.88, 0.6, 0, 1.0);
+      }
+
+      // 持续 3.4 秒的翡翠鎏金垂柳光瀑：枝头倾泻而下
       treeStreams.push({
-        anchors: crownAnchors,
+        anchors: crownAnchors.concat(tipAnchors),
         age: 0,
-        duration: 3.2,
+        duration: 3.4,
       });
 
       if (typeof onBurst === 'function') onBurst(fwSpec);
@@ -1329,17 +1381,22 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       return;
     }
 
-    // 3. 日本片贝/鸿巢 · 世界之最四尺玉（Yonshakudama：真实变色五重同心大菊花 + 硝烟微光 + 18 簇子母弹！）
+    // 3. 日本片贝/鸿巢 · 世界之最四尺玉（Yonshakudama）
+    // 真实构造：一颗四尺玉壳里装着几千颗「星」，分层排布、逐层延时引爆——
+    // 所以它是「中心先炸开，星飞出去，到周边再各自破裂」的多重同心巨菊，
+    // 而不是一次全开。这里用破裂星（kind=4）复现这个层次。
     if (fwSpec.style === 'mega_yonshakudama') {
-      triggerFlash(center, 0xfff0a8, 34, 18, 0.85);
-      spawnPyroSmoke(center, 0xffaa68, 16.0, 0.16);
+      triggerFlash(center, 0xfff0a8, 30, 16, 0.8);
+      spawnPyroSmoke(center, 0xffaa68, 15.0, 0.15);
       const endColors = [0xff5480, 0x3ce4ff, 0xffe066, 0xffffff, 0xffb848].map((h) => new THREE.Color(h));
+
+      // 五重同心菊：外层星飞得更远、炸得更晚（中心 → 周边逐层亮起）
       const shells = [
-        { count: 360, speed: 29.5, size: 14.5, life: 4.5, colIdx: 0, grav: 2.4, kind: 2.0 },
-        { count: 280, speed: 23.0, size: 13.0, life: 4.1, colIdx: 1, grav: 2.2, kind: 0.0 },
-        { count: 220, speed: 16.5, size: 12.0, life: 3.7, colIdx: 2, grav: 2.0, kind: 0.0 },
-        { count: 160, speed: 10.5, size: 11.0, life: 3.3, colIdx: 3, grav: 1.8, kind: 0.0 },
-        { count: 110, speed: 5.5,  size: 10.0, life: 2.9, colIdx: 4, grav: 1.5, kind: 0.0 },
+        { count: 300, speed: 30.0, size: 14.5, life: 4.6, colIdx: 0, grav: 2.4, kind: 2.0 },
+        { count: 240, speed: 22.5, size: 13.0, life: 4.2, colIdx: 1, grav: 2.2, kind: 0.0 },
+        { count: 190, speed: 16.0, size: 12.0, life: 3.8, colIdx: 2, grav: 2.0, kind: 0.0 },
+        { count: 150, speed: 10.5, size: 11.0, life: 3.4, colIdx: 3, grav: 1.8, kind: 0.0 },
+        { count: 110, speed: 5.5, size: 10.0, life: 3.0, colIdx: 4, grav: 1.5, kind: 0.0 },
       ];
       shells.forEach((sh, si) => {
         for (let i = 0; i < sh.count; i++) {
@@ -1347,93 +1404,133 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           const v = Math.acos(2 * Math.random() - 1);
           const sp = sh.speed * (0.9 + Math.random() * 0.22);
           tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.25, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
-          spawnParticle(center, tmpVel, palette[sh.colIdx], sh.life + Math.random() * 0.8, sh.size, 0.958, sh.grav, si === 0 || si === 4 ? 1 : 0, sh.kind, endColors[si]);
+          // 每颗星飞到自己的半径（约 1.05 秒，受空气阻力决定）后炸开一小簇火花
+          const breakAt = 1.05 / sh.life + Math.random() * 0.045;
+          spawnParticle(
+            center,
+            tmpVel,
+            palette[sh.colIdx],
+            sh.life + Math.random() * 0.8,
+            sh.size,
+            0.958,
+            sh.grav,
+            si === 0 || si === 4 ? 1 : 0,
+            4,
+            endColors[si],
+            breakAt
+          );
         }
       });
-      // 外圈 18 簇世界纪录二次子母弹齐爆（小花套大花）
-      for (let s = 0; s < 18; s++) {
-        const ang = (s / 18) * Math.PI * 2;
-        const rad = 16 + Math.random() * 8;
-        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad * 1.25, Math.sin(ang) * rad * 0.75, (Math.random() - 0.5) * 4));
-        subBursts.push({
-          delay: 0.52 + Math.random() * 0.45,
-          pos: subPos,
-          colors: [fwSpec.colors[s % fwSpec.colors.length], 0xffffff],
-          count: 46,
-          speed: 8.5,
-          strobe: 1,
-        });
+
+      // 芯：中心那颗炽白小球，最后也破一下
+      for (let i = 0; i < 220; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const sp = 3.6 + Math.random() * 2.6;
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp);
+        spawnParticle(center, tmpVel, new THREE.Color(0xfff8e6), 1.6 + Math.random() * 0.7, 9.5, 0.94, 1.4, 0, 0, endColors[0], 0.55);
       }
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
     }
 
-    // 4. 日本鸿巢 · 鳳凰乱舞（狂暴高密度满屏锦冠 + 漫天赤金紫电狂舞垂丝）
+    // 4. 日本鸿巢 · 鳳凰乱舞（鸿巢「鳳凰乱舞」：五连发，五发几乎同时绽开拼成凤凰的翅、首与尾，锦火噼啪作响）
     if (fwSpec.style === 'mega_phoenix_dance') {
-      triggerFlash(center, 0xffaa38, 28, 15);
-      const arms = 42;
-      const perArm = 11;
+      triggerFlash(center, 0xffaa38, 26, 14);
+      // 五连发：左翼 → 右翼 → 凤首 → 双尾，间隔 0.14 秒，像真的一发接一发射上去
+      const shellPlan = [
+        { x: -15, y: 3.2 },
+        { x: 15, y: 3.2 },
+        { x: 0, y: 9.0 },
+        { x: -6.5, y: -5.2 },
+        { x: 6.5, y: -5.2 },
+      ];
+      shellPlan.forEach((off, i) => {
+        const pos = center.clone().add(new THREE.Vector3(off.x, off.y, (Math.random() - 0.5) * 3));
+        subBursts.push({
+          delay: i * 0.14,
+          pos,
+          colors: fwSpec.colors,
+          count: 165,
+          speed: 11.8,
+          strobe: 1, // 锦火：噼啪频闪
+        });
+      });
+      // 主体：狂舞的锦火核心（密集、短促、噼啪）
+      const arms = 26;
+      const perArm = 10;
       for (let b = 0; b < arms; b++) {
         const u = (b / arms) * Math.PI * 2 + Math.random() * 0.2;
         const v = Math.acos(1 - 2 * ((b + 0.5) / arms));
-        const baseSp = 15.5 + Math.random() * 7.5;
+        const baseSp = 13.5 + Math.random() * 6.0;
         for (let k = 0; k < perArm; k++) {
-          const sp = baseSp * (0.3 + (k / perArm) * 0.85);
-          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.38, Math.cos(v) * sp + 2.2, Math.sin(v) * Math.sin(u) * sp * 0.72);
-          spawnParticle(center, tmpVel, pick(b + k), 3.6 + Math.random() * 1.2, k === perArm - 1 ? 16.5 : 11.5, 0.954, 3.0, k % 2, 2.0);
+          const sp = baseSp * (0.28 + (k / perArm) * 0.85);
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.34, Math.cos(v) * sp + 2.0, Math.sin(v) * Math.sin(u) * sp * 0.72);
+          spawnParticle(center, tmpVel, pick(b + k), 2.6 + Math.random() * 1.1, k === perArm - 1 ? 15.0 : 10.5, 0.954, 3.0, k % 2, 2.0);
         }
-      }
-      for (let s = 0; s < 8; s++) {
-        const ang = (s / 8) * Math.PI * 2;
-        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 12, Math.sin(ang) * 5.5, (Math.random() - 0.5) * 3));
-        subBursts.push({ delay: 0.35 + Math.random() * 0.4, pos: subPos, colors: fwSpec.colors, count: 44, speed: 8.8, strobe: 1 });
       }
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
     }
 
-    // 5. 韩国首尔 · 汉江世界烟花节黄金银河瀑（宽幅浪漫粉紫牡丹 + 横屏黄金瀑布雨幕）
+    // 5. 韩国首尔 · 汉江世界烟花节（压轴是横贯江面的「黄金瀑布」：几万发金菊同时炸开、垂柳雨帘般落下）
     if (fwSpec.style === 'mega_seoul') {
       triggerFlash(center, 0xffd258, 26, 13);
-      // 横屏黄金汉江大瀑布（如大桥垂落整片金色幕帘）
-      for (let i = 0; i < 320; i++) {
-        const rx = (Math.random() - 0.5) * 38;
-        const p = center.clone().add(new THREE.Vector3(rx, 2.5 + (Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 3));
-        tmpVel.set((Math.random() - 0.5) * 1.4, -1.2 - Math.random() * 3.2, (Math.random() - 0.5) * 1.2);
-        spawnParticle(p, tmpVel, palette[i % 4 === 0 ? 3 : 0], 4.0 + Math.random() * 1.2, 13.5, 0.972, 2.6, i % 3 === 0 ? 1 : 0, 2.0);
+      // 主菊：金白大球
+      for (let i = 0; i < 460; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const sp = (i % 3 === 0 ? 18.5 : i % 3 === 1 ? 12.0 : 7.0) * (0.85 + Math.random() * 0.3);
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.3, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.74);
+        spawnParticle(center, tmpVel, palette[i % 4 === 0 ? 3 : 0], 3.6 + Math.random() * 1.2, 14.5, 0.958, 2.4, i % 3 === 0 ? 1 : 0, 2.0);
       }
-      // 瀑布上空浪漫粉紫双花球
-      [-11, 11].forEach((ox, oi) => {
-        const subC = center.clone().add(new THREE.Vector3(ox, 2.0, 0));
-        for (let i = 0; i < 160; i++) {
-          const u = Math.random() * Math.PI * 2;
-          const v = Math.acos(2 * Math.random() - 1);
-          const sp = 11.5 + Math.random() * 6.5;
-          tmpVel.set(Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.7);
-          spawnParticle(subC, tmpVel, palette[oi === 0 ? 1 : 2], 3.2 + Math.random() * 0.9, 14.0, 0.955, 2.0, 1, 0.0);
-        }
-      });
+      // 黄金瀑布：从高处整片倾泻而下的金丝帘幕（宽、长、重力大）
+      for (let i = 0; i < 620; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 56, 12 + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8));
+        tmpVel.set((Math.random() - 0.5) * 1.8, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 1.4);
+        spawnParticle(p, tmpVel, palette[i % 3 === 0 ? 3 : 0], 5.0 + Math.random() * 1.6, 12.8, 0.966, 3.6, i % 6 === 0 ? 1 : 0, 3.0);
+      }
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
     }
 
-    // 6. 美国纽约 · 梅西独立日红白蓝满屏齐射（Macy's 4th of July）
+    // 6. 美国纽约 · 梅西独立日（Macy's 4th of July：白星铺满夜空，红蓝是芯不是瓣——
+    // 层层叠叠的「星条旗」配色，最后一齐射满全屏）
     if (fwSpec.style === 'mega_macys') {
-      triggerFlash(center, 0xffffff, 28, 15);
-      // 红白蓝三色巨型交织菊花 + 漫天银白星条闪钻
-      const count = 480;
-      for (let i = 0; i < count; i++) {
+      triggerFlash(center, 0xffffff, 26, 14);
+      const white = new THREE.Color(0xfdfdff);
+      const red = new THREE.Color(0xff2e4c);
+      const blue = new THREE.Color(0x2c82ff);
+      // 外层：密密的白星
+      for (let i = 0; i < 520; i++) {
         const u = Math.random() * Math.PI * 2;
         const v = Math.acos(2 * Math.random() - 1);
-        const layer = i % 3;
-        const sp = (layer === 0 ? 22.0 : layer === 1 ? 16.5 : 11.5) * (0.85 + Math.random() * 0.3);
-        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.32, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
-        spawnParticle(center, tmpVel, palette[layer], 3.4 + Math.random() * 1.0, 15.0, 0.955, 2.2, layer === 1 ? 1 : 0, 0.0);
+        const sp = (i % 2 === 0 ? 21.0 : 15.0) * (0.85 + Math.random() * 0.3);
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.3, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
+        spawnParticle(center, tmpVel, white, 3.2 + Math.random() * 1.1, 15.0, 0.956, 2.2, i % 5 === 0 ? 1 : 0, 0.0);
       }
+      // 中层：红蓝星条
+      for (let i = 0; i < 300; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const sp = 10.5 * (0.85 + Math.random() * 0.32);
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.3, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.72);
+        spawnParticle(center, tmpVel, i % 2 === 0 ? red : blue, 3.0 + Math.random() * 1.0, 13.0, 0.956, 2.2, i % 4 === 0 ? 1 : 0, 0.0);
+      }
+      // 芯：白炽小球（红蓝在芯上）
+      for (let i = 0; i < 240; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const sp = 5.4 * (0.85 + Math.random() * 0.3);
+        tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.2, Math.cos(v) * sp, Math.sin(v) * Math.sin(u) * sp * 0.7);
+        spawnParticle(center, tmpVel, i % 3 === 0 ? red : i % 3 === 1 ? blue : white, 2.4 + Math.random() * 0.8, 12.0, 0.95, 1.6, 0, 0.0);
+      }
+      // 一齐射满全屏的小星群
       for (let s = 0; s < 12; s++) {
         const ang = (s / 12) * Math.PI * 2;
-        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 14, Math.sin(ang) * 6.5, (Math.random() - 0.5) * 3));
-        subBursts.push({ delay: 0.4 + Math.random() * 0.4, pos: subPos, colors: [0xff2e4c, 0xffffff, 0x2c82ff], count: 40, speed: 8.0, strobe: 1 });
+        const rad = 13 + Math.random() * 8;
+        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad * 1.3, Math.sin(ang) * rad * 0.7, (Math.random() - 0.5) * 3));
+        subBursts.push({ delay: 0.35 + Math.random() * 0.45, pos: subPos, colors: [0xffffff, 0xff2e4c, 0x2c82ff], count: 46, speed: 8.4, strobe: 1 });
       }
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
@@ -1441,30 +1538,35 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
 
     // 7. 其他经典满屏巨幕（长冈黄金凤凰瀑布 / 悉尼彩虹巨幕 / 迪拜满天星 / 浏阳七彩祥云 / 巴黎巨幕爱心）
     if (fwSpec.style === 'mega_phoenix') {
+      // 长冈「復興祈願花火鳳凰」：一发大金球之后，是横跨整条信浓川（现场约 2 公里）的金色垂柳瀑。
+      // 和「鳳凰乱舞」的区别：这里是单发 + 漫天金丝雨，不是五连发锦火。
       triggerFlash(center, 0xffd86b, 26, 13);
-      const branches = 52;
+      const branches = 40;
       const perBranch = 12;
       for (let b = 0; b < branches; b++) {
         const u = (b / branches) * Math.PI * 2 + Math.random() * 0.14;
         const v = Math.acos(1 - 2 * ((b + 0.5) / branches));
-        const baseSp = 17.5 + Math.random() * 6.5;
+        const baseSp = 16.0 + Math.random() * 5.5;
         for (let k = 0; k < perBranch; k++) {
-          const sp = baseSp * (0.25 + (k / perBranch) * 0.85);
-          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.45, Math.cos(v) * sp * 0.95 + 2.8, Math.sin(v) * Math.sin(u) * sp * 0.72);
-          spawnParticle(center, tmpVel, pick(k), 4.2 + Math.random() * 1.3, k === perBranch - 1 ? 17.5 : 12.0, 0.954, 3.35, k % 3 === 0 ? 1 : 0, 2.0);
+          const sp = baseSp * (0.22 + (k / perBranch) * 0.9);
+          // 压扁成横向铺开，是「横跨天际」的观感
+          tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.7, Math.cos(v) * sp * 0.52 + 1.1, Math.sin(v) * Math.sin(u) * sp * 0.76);
+          spawnParticle(center, tmpVel, pick(k), 5.4 + Math.random() * 1.4, k === perBranch - 1 ? 16.5 : 10.8, 0.955, 4.1, k % 4 === 0 ? 1 : 0, 3.0);
         }
       }
-      for (let s = 0; s < 10; s++) {
-        const ang = (s / 10) * Math.PI * 2;
-        const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * 14, Math.sin(ang) * 6 + 1, (Math.random() - 0.5) * 4));
-        subBursts.push({ delay: 0.55 + Math.random() * 0.45, pos: subPos, colors: fwSpec.colors, count: 48, speed: 7.5, strobe: 1 });
+      // 金色垂柳瀑：从冠顶倾泻而下的长金丝，重力大、寿命长、拖尾长
+      for (let i = 0; i < 460; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 48, 7 + (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6));
+        tmpVel.set((Math.random() - 0.5) * 1.6, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 1.2);
+        spawnParticle(p, tmpVel, pick(i), 5.2 + Math.random() * 1.6, 12.5, 0.965, 3.5, i % 5 === 0 ? 1 : 0, 3.0);
       }
     } else if (fwSpec.style === 'mega_sydney') {
+      // 悉尼跨年（海港大桥）：一层层多彩巨菊 + 金色垂柳，末段满屏齐射
       triggerFlash(center, 0x7ce6ff, 28, 14);
       [
-        { count: 280, speed: 22.5, size: 16.5, life: 3.8, grav: 2.3 },
-        { count: 200, speed: 15.0, size: 14.5, life: 3.3, grav: 2.1 },
-        { count: 140, speed: 8.5,  size: 13.0, life: 2.9, grav: 1.8 },
+        { count: 300, speed: 22.5, size: 16.5, life: 3.9, grav: 2.3 },
+        { count: 230, speed: 15.0, size: 14.5, life: 3.4, grav: 2.1 },
+        { count: 170, speed: 8.5, size: 13.0, life: 3.0, grav: 1.8 },
       ].forEach((lg, li) => {
         for (let i = 0; i < lg.count; i++) {
           const u = Math.random() * Math.PI * 2;
@@ -1474,27 +1576,37 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           spawnParticle(center, tmpVel, pick(i + li), lg.life + Math.random() * 0.9, lg.size, 0.956, lg.grav, li === 2 ? 1 : 0, 0.0);
         }
       });
+      // 金色垂柳：海港大桥烟花末尾标志性的金雨
+      for (let i = 0; i < 420; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 52, 10 + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 7));
+        tmpVel.set((Math.random() - 0.5) * 1.7, 0.8 + Math.random() * 1.5, (Math.random() - 0.5) * 1.3);
+        spawnParticle(p, tmpVel, new THREE.Color(0xffc857), 5.0 + Math.random() * 1.6, 12.0, 0.966, 3.4, i % 6 === 0 ? 1 : 0, 3.0);
+      }
       for (let s = 0; s < 14; s++) {
         const ang = (s / 14) * Math.PI * 2;
         const rad = 11 + Math.random() * 9;
         const subPos = center.clone().add(new THREE.Vector3(Math.cos(ang) * rad * 1.3, Math.sin(ang) * rad * 0.72, (Math.random() - 0.5) * 4));
-        subBursts.push({ delay: 0.42 + Math.random() * 0.52, pos: subPos, colors: [fwSpec.colors[s % fwSpec.colors.length], 0xffffff], count: 44, speed: 8.2, strobe: 1 });
+        subBursts.push({ delay: 0.42 + Math.random() * 0.52, pos: subPos, colors: [fwSpec.colors[s % fwSpec.colors.length], 0xffffff], count: 46, speed: 8.2, strobe: 1 });
       }
     } else if (fwSpec.style === 'mega_dubai') {
+      // 迪拜跨年（哈利法塔）：标志是「满天星」——大金花之后整片金色星尘从天而降
       triggerFlash(center, 0xffdf70, 26, 13);
+      const gold = new THREE.Color(0xffcf45);
+      const goldPale = new THREE.Color(0xfff0c0);
       for (let f = 0; f < 36; f++) {
         const u = (f / 36) * Math.PI * 2;
         const v = Math.acos(1 - 2 * ((f + 0.5) / 36));
         for (let k = 0; k < 13; k++) {
           const sp = (6.5 + k * 1.45) * (0.9 + Math.random() * 0.2);
           tmpVel.set(Math.sin(v) * Math.cos(u) * sp * 1.35, Math.cos(v) * sp + 2.2, Math.sin(v) * Math.sin(u) * sp * 0.72);
-          spawnParticle(center, tmpVel, pick(k), 3.9 + Math.random() * 1.1, k > 9 ? 17.5 : 12.5, 0.956, 2.9, k % 2, 2.0);
+          spawnParticle(center, tmpVel, k % 3 === 0 ? goldPale : gold, 3.9 + Math.random() * 1.1, k > 9 ? 17.5 : 12.5, 0.956, 2.9, k % 2, 2.0);
         }
       }
-      for (let i = 0; i < 240; i++) {
-        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 42, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 8));
-        tmpVel.set((Math.random() - 0.5) * 2.2, -0.8 - Math.random() * 1.4, (Math.random() - 0.5) * 1.5);
-        spawnParticle(p, tmpVel, palette[i % 2 === 0 ? 1 : 0], 3.2 + Math.random() * 1.4, 13.5, 0.97, 0.75, 1, 2.0);
+      // 满天星：几千颗细小金星铺满夜空，缓缓下坠（哈利法塔那一幕的招牌）
+      for (let i = 0; i < 1400; i++) {
+        const p = center.clone().add(new THREE.Vector3((Math.random() - 0.5) * 62, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 10));
+        tmpVel.set((Math.random() - 0.5) * 2.0, -0.9 - Math.random() * 1.5, (Math.random() - 0.5) * 1.4);
+        spawnParticle(p, tmpVel, i % 4 === 0 ? goldPale : gold, 3.4 + Math.random() * 1.5, 9.0, 0.972, 1.0, i % 7 === 0 ? 1 : 0, 2.0);
       }
     } else if (fwSpec.style === 'mega_liuyang') {
       // 🇨🇳 真实中国浏阳 · 七彩祥云（横跨天际的 7 色层叠发光烟云霞光 + 云中白金频闪爆星！）
@@ -1886,6 +1998,13 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const grav = pGrav[i];
         const life = pLife[i];
         const ageFrac = 1.0 - life;
+
+        // 破裂星飞到周边后二次爆开：中心先亮、外圈一层层炸
+        if (kind > 3.5 && pBreakAt[i] > 0 && ageFrac >= pBreakAt[i]) {
+          pBreakAt[i] = 0;
+          breakStar(pPos[i3], pPos[i3 + 1], pPos[i3 + 2], pCol[i3], pCol[i3 + 1], pCol[i3 + 2]);
+          pLife[i] = Math.min(pLife[i], 0.28); // 母星炸完就暗下去
+        }
         const colBlend = Math.min(1, Math.max(0, (ageFrac - 0.28) / 0.58));
         const cr = pCol[i3] * (1 - colBlend) + pColEnd[i3] * colBlend;
         const cg = pCol[i3 + 1] * (1 - colBlend) + pColEnd[i3 + 1] * colBlend;
