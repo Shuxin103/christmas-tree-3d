@@ -1486,7 +1486,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     //     但按无人机表演重做：编队点阵、逐段点亮成形、整片同步呼吸明灭、
     //     金色羽毛改成缓缓补位的上升光点、沉降光雨明显放慢。）
     if (fwSpec.style === 'china_drone_life_tree') {
-      const treeBase = new THREE.Vector3(center.x, center.y - 2.9, center.z);
+      const treeBase = new THREE.Vector3(center.x, center.y - 3.9, center.z);
       // 无人机编队不放大范围闪光：全局点光会把漫天飞雪照亮，编队反而被雪幕盖住
       triggerFlash(new THREE.Vector3(center.x, center.y + 0.4, center.z), 0xdff4ff, 7, 1.2, 0.45, false, 0.42);
       const colWhite = new THREE.Color(0xffffff);
@@ -1499,15 +1499,15 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       const crownAnchors = [];
       const tipAnchors = [];
 
-      const colTrunk = new THREE.Color(0xff7a1a);
-      const colTrunkWarm = new THREE.Color(0xffc04d);
+      const colTrunk = new THREE.Color(0xff5a0a);
+      const colTrunkWarm = new THREE.Color(0xffb347);
       // 1) 树干：一根琥珀金灯柱从下方伸出来，顶端托住原树形态，柱身落在山坡上
-      const trunkSteps = 15;
+      const trunkSteps = 18;
       for (let s = 0; s < trunkSteps; s++) {
         const t = s / (trunkSteps - 1);
-        const ty = -2.0 + t * 3.2; // 悬在树冠下方，不拖到地面，顶端托住主枝起点
-        const rad = 1.85 - t * 0.9;
-        const cnt = 9 - Math.round(t * 3);
+        const ty = -3.4 + t * 5.4; // 悬在树冠下方，不拖到地面，顶端托住主枝起点
+        const rad = 0.95 - t * 0.3;
+        const cnt = 8 - Math.round(t * 3);
         for (let i = 0; i < cnt; i++) {
           const p = treeBase
             .clone()
@@ -1517,9 +1517,9 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           reveal.push({
             p,
             col: t > 0.62 ? colTrunkWarm : colTrunk,
-            delay: 0.16 + t * 0.3 + i * 0.005,
-            life: 5.4,
-            size: 27.0,
+            delay: 0.72 + t * 0.9 + i * 0.005,
+            life: 6.0,
+            size: 28.0,
           });
         }
       }
@@ -1560,14 +1560,14 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       boughOrder.forEach((bo, rank) => {
         const ba = bo.ba;
         const bi = bo.idx;
-        const len = (9.6 + (bi % 3) * 2.6) * 0.80;
+        const len = (9.6 + (bi % 3) * 2.6) * 0.72;
         const dirX = Math.sin(ba) * len;
-        const dirY = 5.6 + Math.cos(ba * 0.5) * 0.5;
+        const dirY = 6.2 + Math.cos(ba * 0.5) * 0.5;
         const droop = 1.4 + Math.abs(ba) * 1.2;
         for (let s = 1; s <= 24; s++) {
           const frac = s / 24;
           const bx = dirX * frac;
-          const by = 2.2 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
+          const by = 1.8 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
           const bp = treeBase
             .clone()
             .addScaledVector(tmpRight, bx)
@@ -1586,7 +1586,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           const origin = treeBase
             .clone()
             .addScaledVector(tmpRight, dirX * along)
-            .addScaledVector(tmpUp, 2.2 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
+            .addScaledVector(tmpUp, 1.8 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
             .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.0);
           reveal.push({
             p: origin,
@@ -1741,6 +1741,10 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const p = new THREE.Vector3(center.x + (u - 0.5) * 3.0, topY - 1.6, center.z + (Math.random() - 0.5) * 0.7);
         reveal.push({ p, col: colPale, delay: 1.55 + u * 0.22, life: 5.6, size: 13.0 });
       }
+      // 整棵树在同一时刻熄灭：寿命 = 6 秒 + 与最后一架到位的时差（树干与树枝完全同步）
+      let maxDelay = 0;
+      for (const it of reveal) if (!it.short && it.delay > maxDelay) maxDelay = it.delay;
+      for (const it of reveal) if (!it.short) it.life = 6.0 + (maxDelay - it.delay);
       reveal.sort((a, b) => a.delay - b.delay);
       for (const it of reveal) {
         it.from = it.p.clone();
@@ -2531,8 +2535,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     } else if (fwSpec.style === 'china_drone_life_tree') {
       // 无人机编队：整棵编队树很宽，放到画面两侧居中，避开中央圣诞树
       const side = Math.random() < 0.5 ? -1 : 1;
-      targetX = side * (13.0 + Math.random() * 3.0);
-      targetY = 14.2 + (Math.random() - 0.5) * 0.8;
+      targetX = side * (14.6 + Math.random() * 2.4);
+      targetY = 15.8 + (Math.random() - 0.5) * 0.8;
       targetZ = -30.8 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
