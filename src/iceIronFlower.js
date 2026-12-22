@@ -92,113 +92,341 @@ function createStrawHatTexture() {
   return tex;
 }
 
-/** 构建中式景区特色发光「火凤凰」（展翅可扇动 + 飘逸长尾羽 + 凤冠） */
-function createFirePhoenix() {
+/** 构建流线型弯曲 3D 羽毛叶片几何体（真实羽片弧度、前宽后尖与自然向后掠角，彻底告别圆锥/方块感） */
+function createCurvedFeatherGeo(length, width, arch = 0.14, sweep = 0.22) {
+  const segL = 10;
+  const segW = 2;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let i = 0; i <= segL; i++) {
+    const t = i / segL;
+    // 羽片轮廓：根部收窄 -> 前中段饱满 -> 末梢尖细飘逸
+    const halfW = width * 0.5 * Math.pow(Math.sin(Math.min(1, t * 0.92 + 0.08) * Math.PI), 0.72) * (1.0 - t * 0.28);
+    const z = -t * length;
+    const yArch = Math.sin(t * Math.PI) * arch - t * t * arch * 0.35;
+    const xSweep = t * t * sweep;
+    for (let j = 0; j <= segW; j++) {
+      const s = (j / segW) * 2 - 1; // -1, 0, +1
+      const camber = (1 - s * s) * width * 0.10; // 中央羽杆微隆起立体感
+      positions.push(xSweep + s * halfW, yArch + camber, z);
+      uvs.push(j / segW, t);
+    }
+  }
+  const stride = segW + 1;
+  for (let i = 0; i < segL; i++) {
+    for (let j = 0; j < segW; j++) {
+      const a = i * stride + j;
+      const b = a + 1;
+      const c = (i + 1) * stride + j;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 精致中式神话 3D 雕塑凤凰（支持 'fire' 炽焰金红火凤凰 / 'celestial' 冰穹金青仙凤凰双款配色） */
+function createFirePhoenix(variant = 'fire') {
   const phoenix = new THREE.Group();
+  const isFire = variant === 'fire';
 
-  const goldFeatherMat = new THREE.MeshStandardMaterial({
-    color: 0xffb830,
-    emissive: 0xff7a12,
-    emissiveIntensity: 1.45,
-    roughness: 0.25,
-    metalness: 0.4,
+  const primaryMat = new THREE.MeshStandardMaterial({
+    color: isFire ? 0xffb62e : 0x2ec8ff,
+    emissive: isFire ? 0xff6e10 : 0x1278d8,
+    emissiveIntensity: 1.25,
+    roughness: 0.24,
+    metalness: 0.42,
+    side: THREE.DoubleSide,
   });
-  const crimsonPlumeMat = new THREE.MeshStandardMaterial({
-    color: 0xff3b28,
-    emissive: 0xff2a14,
-    emissiveIntensity: 1.35,
-    roughness: 0.3,
+  const secondaryMat = new THREE.MeshStandardMaterial({
+    color: isFire ? 0xff341c : 0x4effd6,
+    emissive: isFire ? 0xe01c0c : 0x16b8a0,
+    emissiveIntensity: 1.18,
+    roughness: 0.28,
+    metalness: 0.30,
+    side: THREE.DoubleSide,
+  });
+  const goldAccentMat = new THREE.MeshStandardMaterial({
+    color: 0xffd564,
+    emissive: 0xff9a24,
+    emissiveIntensity: 1.12,
+    roughness: 0.20,
+    metalness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const luminousTipMat = new THREE.MeshStandardMaterial({
+    color: isFire ? 0xfff3c0 : 0xe8fbff,
+    emissive: isFire ? 0xffd86b : 0x80ecff,
+    emissiveIntensity: 1.65,
+    roughness: 0.16,
     metalness: 0.25,
+    side: THREE.DoubleSide,
   });
-  const brightCoreMat = new THREE.MeshBasicMaterial({ color: 0xfff0b2 });
+  const eyeJewelMat = new THREE.MeshBasicMaterial({ color: isFire ? 0xfff8d6 : 0xffffff });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x120a08 });
 
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), goldFeatherMat);
-  body.scale.set(0.75, 0.68, 2.05);
+  // 1. 雕塑流线型挺拔鸟身（LatheGeometry 饱满胸廓 + 收束腰尾，沿 +Z 飞行方向）
+  const bodyPts = [
+    new THREE.Vector2(0.01, -1.15),
+    new THREE.Vector2(0.14, -0.90),
+    new THREE.Vector2(0.27, -0.45),
+    new THREE.Vector2(0.36, 0.05),
+    new THREE.Vector2(0.38, 0.42),
+    new THREE.Vector2(0.28, 0.78),
+    new THREE.Vector2(0.15, 0.98),
+    new THREE.Vector2(0.01, 1.08),
+  ];
+  const bodyGeo = new THREE.LatheGeometry(bodyPts, 20);
+  bodyGeo.rotateX(Math.PI * 0.5);
+  bodyGeo.scale(0.86, 0.80, 1.0);
+  const body = new THREE.Mesh(bodyGeo, primaryMat);
   phoenix.add(body);
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.21, 0.85, 10), goldFeatherMat);
-  neck.position.set(0, 0.36, 0.85);
-  neck.rotation.x = 0.58;
+  // 胸前鎏金羽甲与背部流光羽脊
+  const breastFeatherGeo = createCurvedFeatherGeo(0.72, 0.36, -0.10, 0);
+  const breastShield = new THREE.Mesh(breastFeatherGeo, goldAccentMat);
+  breastShield.position.set(0, -0.20, 0.84);
+  breastShield.rotation.x = 0.22;
+  phoenix.add(breastShield);
+
+  const backCrestGeo = createCurvedFeatherGeo(0.95, 0.28, 0.14, 0);
+  const backMantle = new THREE.Mesh(backCrestGeo, secondaryMat);
+  backMantle.position.set(0, 0.28, 0.42);
+  phoenix.add(backMantle);
+
+  // 2. 优雅 S 形天鹅凤颈（TubeGeometry 曲线雕塑，昂首展姿）
+  const neckCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.08, 0.78),
+    new THREE.Vector3(0, 0.36, 1.12),
+    new THREE.Vector3(0, 0.74, 1.24),
+    new THREE.Vector3(0, 0.98, 1.44),
+  ]);
+  const neckGeo = new THREE.TubeGeometry(neckCurve, 18, 0.135, 12, false);
+  const np = neckGeo.attributes.position;
+  for (let i = 0; i < np.count; i++) {
+    const z = np.getZ(i);
+    const f = THREE.MathUtils.clamp((z - 0.78) / 0.68, 0, 1);
+    const taper = 1.08 - f * 0.36;
+    np.setX(i, np.getX(i) * taper);
+  }
+  neckGeo.computeVertexNormals();
+  const neck = new THREE.Mesh(neckGeo, primaryMat);
   phoenix.add(neck);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), brightCoreMat);
-  head.position.set(0, 0.68, 1.18);
-  head.scale.set(0.85, 0.85, 1.25);
-  phoenix.add(head);
+  // 颈环绒羽
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const ruff = new THREE.Mesh(createCurvedFeatherGeo(0.42, 0.14, 0.06, 0), i % 2 === 0 ? goldAccentMat : secondaryMat);
+    ruff.position.set(Math.sin(ang) * 0.18, 0.24 + Math.cos(ang) * 0.14, 0.95);
+    ruff.rotation.y = ang * 0.35;
+    ruff.rotation.x = -0.35;
+    phoenix.add(ruff);
+  }
 
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.34, 8), goldFeatherMat);
-  beak.rotation.x = Math.PI * 0.5;
-  beak.position.set(0, 0.66, 1.46);
-  phoenix.add(beak);
+  // 3. 精致凤首 + 鎏金弯勾喙 + 璀璨凤眸 + 五翎凤冠
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.00, 1.48);
 
-  [-0.14, 0, 0.14].forEach((rx, idx) => {
-    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.52 + (idx === 1 ? 0.14 : 0), 6), crimsonPlumeMat);
-    crest.position.set(rx * 0.9, 0.86, 1.02);
-    crest.rotation.x = -0.82;
-    crest.rotation.z = -rx * 1.4;
-    phoenix.add(crest);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), goldAccentMat);
+  skull.scale.set(0.84, 0.88, 1.32);
+  headGroup.add(skull);
+
+  // 上勾凤喙 + 下喙
+  const upperBeakCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.03, 0.20),
+    new THREE.Vector3(0, 0.01, 0.42),
+    new THREE.Vector3(0, -0.07, 0.56),
+  ]);
+  const upperBeak = new THREE.Mesh(new THREE.TubeGeometry(upperBeakCurve, 10, 0.052, 8, false), luminousTipMat);
+  const ubp = upperBeak.geometry.attributes.position;
+  for (let i = 0; i < ubp.count; i++) {
+    const f = THREE.MathUtils.clamp((ubp.getZ(i) - 0.20) / 0.36, 0, 1);
+    const s = 1.0 - f * 0.85;
+    ubp.setX(i, ubp.getX(i) * s);
+  }
+  upperBeak.geometry.computeVertexNormals();
+  const lowerBeak = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.22, 8), goldAccentMat);
+  lowerBeak.rotation.x = Math.PI * 0.56;
+  lowerBeak.position.set(0, -0.05, 0.30);
+  headGroup.add(upperBeak, lowerBeak);
+
+  // 发光凤眸 + 颊侧飘羽
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), eyeJewelMat);
+    eye.position.set(side * 0.13, 0.04, 0.10);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), pupilMat);
+    pupil.position.set(side * 0.155, 0.04, 0.12);
+    const cheekPlume = new THREE.Mesh(createCurvedFeatherGeo(0.46, 0.11, 0.06, side * 0.12), secondaryMat);
+    cheekPlume.position.set(side * 0.14, -0.02, 0.04);
+    cheekPlume.rotation.y = side * 0.32;
+    headGroup.add(eye, pupil, cheekPlume);
   });
 
-  const buildWing = (side) => {
-    const wingPivot = new THREE.Group();
-    wingPivot.position.set(side * 0.22, 0.12, 0.2);
+  // 华贵五翎凤冠（渐长弧羽 + 冠尖金珠）
+  const crestConfigs = [
+    { x: 0,     len: 0.98, tiltX: 0.38, tiltY: 0,     mat: luminousTipMat },
+    { x: -0.06, len: 0.82, tiltX: 0.30, tiltY: -0.22, mat: secondaryMat },
+    { x: 0.06,  len: 0.82, tiltX: 0.30, tiltY: 0.22,  mat: secondaryMat },
+    { x: -0.11, len: 0.64, tiltX: 0.20, tiltY: -0.40, mat: goldAccentMat },
+    { x: 0.11,  len: 0.64, tiltX: 0.20, tiltY: 0.40,  mat: goldAccentMat },
+  ];
+  crestConfigs.forEach((cc) => {
+    const cf = new THREE.Mesh(createCurvedFeatherGeo(cc.len, 0.10, 0.18, cc.x * 1.4), cc.mat);
+    cf.position.set(cc.x, 0.14, -0.02);
+    cf.rotation.x = cc.tiltX;
+    cf.rotation.y = cc.tiltY;
+    const tipPearl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), luminousTipMat);
+    tipPearl.position.set(cc.x * 2.1, 0.14 + Math.sin(cc.tiltX) * cc.len * 0.82, -cc.len * 0.86);
+    headGroup.add(cf, tipPearl);
+  });
+  phoenix.add(headGroup);
 
-    const tiers = [
-      { len: 2.35, w: 0.68, z: 0.12, y: 0.04, rotY: -side * 0.18, mat: goldFeatherMat },
-      { len: 1.95, w: 0.56, z: -0.22, y: -0.02, rotY: -side * 0.32, mat: crimsonPlumeMat },
-      { len: 1.45, w: 0.42, z: -0.48, y: -0.06, rotY: -side * 0.48, mat: brightCoreMat },
-    ];
-    tiers.forEach((t, ti) => {
-      const feather = new THREE.Mesh(new THREE.ConeGeometry(t.w * 0.45, t.len, 8), t.mat);
-      feather.scale.set(1.0, 1.0, 0.22);
-      feather.rotation.z = -side * Math.PI * 0.5;
-      feather.rotation.y = t.rotY;
-      feather.position.set(side * (t.len * 0.48), t.y, t.z);
-      wingPivot.add(feather);
+  // 4. 双段式多层铰接凤翼（内翼覆羽 + 外翼独立关节扇形初级飞羽，飞行时真实空气延迟扑动！）
+  const buildArticulatedWing = (side) => {
+    const innerWing = new THREE.Group();
+    innerWing.position.set(side * 0.28, 0.16, 0.26);
 
-      if (ti < 2) {
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.92, 6), ti === 0 ? brightCoreMat : goldFeatherMat);
-        tip.scale.set(1, 1, 0.2);
-        tip.rotation.z = -side * (Math.PI * 0.44);
-        tip.rotation.y = t.rotY - side * 0.18;
-        tip.position.set(side * (t.len * 0.88), t.y + 0.08, t.z - 0.12);
-        wingPivot.add(tip);
+    // 内翼前缘翼骨与肩部鎏金覆羽
+    const sparCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0.12),
+      new THREE.Vector3(side * 0.78, 0.12, 0.22),
+      new THREE.Vector3(side * 1.52, 0.08, 0.08),
+    ]);
+    const spar = new THREE.Mesh(new THREE.TubeGeometry(sparCurve, 12, 0.068, 8, false), goldAccentMat);
+    innerWing.add(spar);
+
+    // 9 根弧形内翼次级飞羽 + 覆羽（双层叠瓦排布）
+    for (let i = 0; i < 9; i++) {
+      const f = i / 8;
+      const len = 1.38 + Math.sin(f * Math.PI * 0.85) * 0.62;
+      const feather = new THREE.Mesh(
+        createCurvedFeatherGeo(len, 0.34, 0.12, side * 0.16),
+        i % 3 === 0 ? goldAccentMat : i % 2 === 0 ? primaryMat : secondaryMat
+      );
+      feather.position.set(side * (0.14 + f * 1.36), 0.06 + Math.sin(f * Math.PI) * 0.06, 0.18 - f * 0.10);
+      feather.rotation.y = -side * (0.06 + f * 0.22);
+      feather.rotation.x = -0.05;
+      innerWing.add(feather);
+
+      // 上层短覆羽增加丰满立体度
+      if (i % 2 === 0) {
+        const cov = new THREE.Mesh(createCurvedFeatherGeo(len * 0.56, 0.28, 0.10, side * 0.08), secondaryMat);
+        cov.position.set(side * (0.18 + f * 1.24), 0.12 + Math.sin(f * Math.PI) * 0.05, 0.20 - f * 0.08);
+        cov.rotation.y = -side * (0.04 + f * 0.18);
+        innerWing.add(cov);
       }
-    });
-    return wingPivot;
+    }
+
+    // 外翼独立铰链关节（挂载 10 根修长后掠初级飞羽，形成大鹏/凤凰展翅剪影！）
+    const outerWing = new THREE.Group();
+    outerWing.position.set(side * 1.50, 0.08, 0.08);
+
+    const outerSparCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(side * 0.78, -0.02, -0.22),
+      new THREE.Vector3(side * 1.42, 0.04, -0.58),
+    ]);
+    const outerSpar = new THREE.Mesh(new THREE.TubeGeometry(outerSparCurve, 10, 0.045, 8, false), luminousTipMat);
+    outerWing.add(outerSpar);
+
+    for (let i = 0; i < 10; i++) {
+      const f = i / 9;
+      const len = 1.65 + (1 - Math.abs(f - 0.52) * 1.1) * 0.85;
+      const mat = i >= 7 ? luminousTipMat : i % 3 === 0 ? goldAccentMat : i % 2 === 0 ? primaryMat : secondaryMat;
+      const primaryF = new THREE.Mesh(createCurvedFeatherGeo(len, 0.26 - f * 0.06, 0.14, side * (0.28 + f * 0.22)), mat);
+      primaryF.position.set(side * (f * 1.34), -f * 0.02, -f * 0.52);
+      primaryF.rotation.y = -side * (0.28 + f * 0.62);
+      primaryF.rotation.z = side * (0.04 + f * 0.14);
+      outerWing.add(primaryF);
+    }
+
+    innerWing.add(outerWing);
+    return { inner: innerWing, outer: outerWing };
   };
 
-  const leftWing = buildWing(-1);
-  const rightWing = buildWing(1);
-  phoenix.add(leftWing, rightWing);
+  const leftWingRig = buildArticulatedWing(-1);
+  const rightWingRig = buildArticulatedWing(1);
+  phoenix.add(leftWingRig.inner, rightWingRig.inner);
 
+  // 5. 7 条三段铰接飘逸长凤尾翎羽 + 尾端发光双环孔雀眼斑（凤眼金斑）
   const tailPlumes = [];
-  const tailOffsets = [
-    { x: 0,     y: 0.08, len: 3.4, mat: goldFeatherMat },
-    { x: -0.26, y: 0.02, len: 2.9, mat: crimsonPlumeMat },
-    { x: 0.26,  y: 0.02, len: 2.9, mat: crimsonPlumeMat },
-    { x: -0.48, y: -0.04, len: 2.35, mat: brightCoreMat },
-    { x: 0.48,  y: -0.04, len: 2.35, mat: brightCoreMat },
+  const tailSpecs = [
+    { x: 0,     y: 0.06, segLen: 1.55, w: 0.24, mat: goldAccentMat,  eyeHex: isFire ? 0x4effd6 : 0xffd564 },
+    { x: -0.24, y: 0.03, segLen: 1.36, w: 0.21, mat: secondaryMat,   eyeHex: isFire ? 0xffe478 : 0x70f0ff },
+    { x: 0.24,  y: 0.03, segLen: 1.36, w: 0.21, mat: secondaryMat,   eyeHex: isFire ? 0xffe478 : 0x70f0ff },
+    { x: -0.46, y: -0.01, segLen: 1.14, w: 0.18, mat: primaryMat,    eyeHex: isFire ? 0xff9838 : 0xffffff },
+    { x: 0.46,  y: -0.01, segLen: 1.14, w: 0.18, mat: primaryMat,    eyeHex: isFire ? 0xff9838 : 0xffffff },
+    { x: -0.66, y: -0.05, segLen: 0.92, w: 0.15, mat: luminousTipMat, eyeHex: isFire ? 0xff4c24 : 0x56ecff },
+    { x: 0.66,  y: -0.05, segLen: 0.92, w: 0.15, mat: luminousTipMat, eyeHex: isFire ? 0xff4c24 : 0x56ecff },
   ];
-  tailOffsets.forEach((to, idx) => {
-    const tPivot = new THREE.Group();
-    tPivot.position.set(to.x * 0.45, to.y, -0.78);
-    const seg1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, to.len, 7), to.mat);
-    seg1.scale.set(1.0, 1.0, 0.22);
-    seg1.rotation.x = -Math.PI * 0.5;
-    seg1.position.set(to.x * 0.55, 0, -to.len * 0.48);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), brightCoreMat);
-    orb.position.set(to.x * 0.85, 0, -to.len * 0.96);
-    tPivot.add(seg1, orb);
-    phoenix.add(tPivot);
-    tailPlumes.push({ pivot: tPivot, phase: idx * 0.85, baseX: to.x });
+
+  tailSpecs.forEach((ts, idx) => {
+    const segs = [];
+    let parentObj = phoenix;
+    for (let s = 0; s < 3; s++) {
+      const pivot = new THREE.Group();
+      if (s === 0) {
+        pivot.position.set(ts.x * 0.38, ts.y, -0.96);
+        pivot.rotation.y = -ts.x * 0.42;
+      } else {
+        pivot.position.set(0, 0, -ts.segLen * 0.92);
+      }
+      const wScale = 1.0 - s * 0.18;
+      const blade = new THREE.Mesh(
+        createCurvedFeatherGeo(ts.segLen, ts.w * wScale, 0.08 * (1 - s * 0.2), ts.x * 0.08),
+        s === 2 ? luminousTipMat : ts.mat
+      );
+      pivot.add(blade);
+
+      // 尾端第 3 段镶嵌发光双环孔雀眼斑
+      if (s === 2) {
+        const eyeOuter = new THREE.Mesh(
+          new THREE.CircleGeometry(ts.w * 0.78, 14),
+          new THREE.MeshBasicMaterial({ color: ts.eyeHex, side: THREE.DoubleSide })
+        );
+        eyeOuter.rotation.x = -Math.PI * 0.5;
+        eyeOuter.scale.set(0.85, 1.35, 1);
+        eyeOuter.position.set(0, 0.03, -ts.segLen * 0.88);
+
+        const eyeInner = new THREE.Mesh(
+          new THREE.CircleGeometry(ts.w * 0.40, 12),
+          new THREE.MeshBasicMaterial({ color: isFire ? 0xff2c1a : 0x1e64ff, side: THREE.DoubleSide })
+        );
+        eyeInner.rotation.x = -Math.PI * 0.5;
+        eyeInner.scale.set(0.85, 1.35, 1);
+        eyeInner.position.set(0, 0.04, -ts.segLen * 0.88);
+        pivot.add(eyeOuter, eyeInner);
+      }
+
+      parentObj.add(pivot);
+      segs.push(pivot);
+      parentObj = pivot;
+    }
+    tailPlumes.push({ segs, phase: idx * 0.72, baseYaw: -ts.x * 0.42 });
   });
 
-  const auraLight = new THREE.PointLight(0xff8a24, 3.8, 24, 1.5);
+  const auraLight = new THREE.PointLight(isFire ? 0xff8a24 : 0x42d4ff, 3.6, 24, 1.5);
   phoenix.add(auraLight);
 
-  phoenix.scale.setScalar(0.95);
-  return { group: phoenix, leftWing, rightWing, tailPlumes, auraLight };
+  phoenix.scale.setScalar(isFire ? 1.08 : 0.98);
+  return {
+    group: phoenix,
+    leftWing: leftWingRig.inner,
+    leftOuterWing: leftWingRig.outer,
+    rightWing: rightWingRig.inner,
+    rightOuterWing: rightWingRig.outer,
+    headGroup,
+    tailPlumes,
+    auraLight,
+    variant,
+  };
 }
 
 /** 精细大人冬日观众模型（羽绒服分层绗缝 + 毛领/衣摆 + 针织围巾垂尾 + 表情脸 + 发型/耳罩/毛线帽 + 手套 + 手机/小红灯笼） */
@@ -585,12 +813,13 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
     strawHatMat: new THREE.MeshStandardMaterial({ map: createStrawHatTexture(), roughness: 0.8 }),
   };
 
-  // 1. 圣诞树与雪山之间的晶莹冰湖（Reflective Glacial Ice + 实时铁花/凤凰倒影）
+  // 1. 圣诞树与雪山之间的晶莹冰湖（Reflective Glacial Ice + 实时铁花/双凤倒影）
   const iceUniforms = {
     uTime: sharedUniforms.uTime,
     uIronGlow: { value: 0.35 },
     uStagePos: { value: stageCenter.clone() },
     uPhoenixPos: { value: new THREE.Vector3(9.6, 8.0, -15.8) },
+    uPhoenix2Pos: { value: new THREE.Vector3(-8.0, 9.6, -18.5) },
   };
 
   const iceGeo = new THREE.CircleGeometry(1.0, 72);
@@ -614,6 +843,7 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
       uniform float uIronGlow;
       uniform vec3 uStagePos;
       uniform vec3 uPhoenixPos;
+      uniform vec3 uPhoenix2Pos;
       varying vec2 vUv;
       varying vec3 vWorldPos;
       void main() {
@@ -643,6 +873,10 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
         float dPhx = length(vWorldPos.xz - uPhoenixPos.xz);
         float phxRefl = exp(-dPhx * dPhx * 0.065) * 0.72;
         col += vec3(1.0, 0.48, 0.16) * phxRefl;
+
+        float dPhx2 = length(vWorldPos.xz - uPhoenix2Pos.xz);
+        float phx2Refl = exp(-dPhx2 * dPhx2 * 0.065) * 0.68;
+        col += vec3(0.24, 0.82, 1.0) * phx2Refl;
 
         float snowRim = smoothstep(0.76, 0.98, r);
         col = mix(col, vec3(0.46, 0.58, 0.76), snowRim * 0.65);
@@ -815,24 +1049,14 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
     });
   });
 
-  // 4. 中国景区特色「火凤凰伴飞」
-  const phoenixRig = createFirePhoenix();
+  // 4. 中国景区特色「双凤齐飞」（精致雕塑火凤凰 + 冰穹金青仙凤凰双轨盘旋伴飞，不再被粗糙低模覆盖）
+  const phoenixRig = createFirePhoenix('fire');
   phoenixRig.group.position.set(stageCenter.x, 8.2, stageCenter.z);
   root.add(phoenixRig.group);
 
-  // 景区伴飞凤凰也使用 Blender 导出的分层羽毛模型。保留程序化凤凰作为加载失败降级。
-  loadBlenderAsset('./models/phoenix.glb', (phoenixModel) => {
-    const replacement = replaceWithBlenderModel(phoenixRig.group, phoenixModel, 1.15, 'phoenix');
-    if (!replacement) return;
-    phoenixRig.leftWing = replacement.getObjectByName('Phoenix_Wing_L') || new THREE.Group();
-    phoenixRig.rightWing = replacement.getObjectByName('Phoenix_Wing_R') || new THREE.Group();
-    phoenixRig.tailPlumes = [];
-    replacement.traverse((child) => {
-      if (child.name && child.name.startsWith('Phoenix_Tail_')) {
-        phoenixRig.tailPlumes.push({ pivot: child, phase: Number(child.name.split('_').pop()) * 0.85 });
-      }
-    });
-  });
+  const phoenixRig2 = createFirePhoenix('celestial');
+  phoenixRig2.group.position.set(-7.5, 10.2, -18.2);
+  root.add(phoenixRig2.group);
 
   // 5. 写实 4K 炽金打铁花 + 3段弯曲抛物线铁水流光弧（4800 粒子 + 14400 弯曲流光金丝）
   const MAX_IRON = 4800;
@@ -978,6 +1202,8 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
   const cMoltenGold = new THREE.Color(0xffc038);
   const cFieryAmber = new THREE.Color(0xff6c14);
   const cPhoenixRed = new THREE.Color(0xff3e18);
+  const cCelestialCyan = new THREE.Color(0x3ad8ff);
+  const cCelestialMint = new THREE.Color(0x62ffd8);
 
   /** 艺人双棒击打铁水，甩出 4K 高密拉丝万朵金花瀑布！ */
   const triggerStrike = () => {
@@ -1024,7 +1250,12 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
 
   const prevPhoenixPos = new THREE.Vector3();
   const nextPhoenixPos = new THREE.Vector3();
+  const prevPhoenix2Pos = new THREE.Vector3();
+  const nextPhoenix2Pos = new THREE.Vector3();
+  const bankAxisZ = new THREE.Vector3(0, 0, 1);
+  const bankQuat = new THREE.Quaternion();
   let phoenixEmitAcc = 0;
+  let phoenix2EmitAcc = 0;
 
   const update = (dt, elapsed) => {
     if (config.frequency !== 'off') {
@@ -1064,43 +1295,90 @@ export function buildIceIronFlowerShow(scene, sharedUniforms) {
       }
     }
 
-    // 火凤凰伴飞动画与流光拖尾
+    // 双凤伴飞动画与流光羽迹（炽焰火凤凰 + 冰穹金青仙凤凰，反相位优雅 8 字双轨交叉翱翔）
     const phxEnabled = config.frequency !== 'off';
     phoenixRig.group.visible = phxEnabled;
+    phoenixRig2.group.visible = phxEnabled;
     if (phxEnabled) {
-      const ang = elapsed * 0.52;
-      const calcPos = (t, out) => {
-        const px = 4.5 + Math.cos(t) * 11.8 + Math.sin(t * 2.0) * 2.4;
-        const pz = -16.8 + Math.sin(t) * 5.2;
-        const py = 7.4 + Math.sin(t * 2.0) * 2.2 + Math.cos(t * 1.0) * 0.9;
+      const animatePhoenix = (rig, posNow, posNext, ang, flapSpeed, bankAmp, timeOffset) => {
+        rig.group.position.copy(posNow);
+        rig.group.lookAt(posNext);
+        // 用局部四元数做平滑压坡侧倾，彻底避免欧拉角翻转
+        bankQuat.setFromAxisAngle(bankAxisZ, Math.cos(ang) * bankAmp);
+        rig.group.quaternion.multiply(bankQuat);
+
+        const tWing = elapsed * flapSpeed + timeOffset;
+        const innerFlap = Math.sin(tWing) * 0.44 + 0.06;
+        const outerFlap = Math.sin(tWing - 0.72) * 0.46; // 外翼真实鸟类空气延迟拍打
+        rig.leftWing.rotation.z = innerFlap;
+        rig.rightWing.rotation.z = -innerFlap;
+        if (rig.leftOuterWing && rig.rightOuterWing) {
+          rig.leftOuterWing.rotation.z = outerFlap;
+          rig.rightOuterWing.rotation.z = -outerFlap;
+        }
+        if (rig.headGroup) {
+          rig.headGroup.rotation.x = Math.sin(tWing * 0.5) * 0.06;
+        }
+        // 三段式凤尾长翎水波传导摆动
+        for (const tp of rig.tailPlumes) {
+          if (tp.segs) {
+            tp.segs.forEach((seg, si) => {
+              seg.rotation.x = Math.sin(elapsed * 4.8 - tp.phase - si * 0.68) * (0.14 + si * 0.08);
+              seg.rotation.y = (si === 0 ? tp.baseYaw : 0) + Math.cos(elapsed * 3.4 + tp.phase - si * 0.55) * (0.08 + si * 0.05);
+            });
+          } else if (tp.pivot) {
+            tp.pivot.rotation.x = Math.sin(elapsed * 5.2 - tp.phase) * 0.22;
+            tp.pivot.rotation.y = Math.cos(elapsed * 3.8 + tp.phase) * 0.14;
+          }
+        }
+      };
+
+      // 凤一：炽焰金红火凤凰（冰湖与打铁花穹顶上空优雅大 8 字回旋）
+      const ang1 = elapsed * 0.50;
+      const calcPos1 = (t, out) => {
+        const px = 3.2 + Math.cos(t) * 12.2 + Math.sin(t * 2.0) * 2.2;
+        const pz = -16.6 + Math.sin(t) * 5.0;
+        const py = 7.6 + Math.sin(t * 2.0) * 2.1 + Math.cos(t) * 0.85;
         return out.set(px, py, pz);
       };
-      calcPos(ang, prevPhoenixPos);
-      calcPos(ang + 0.05, nextPhoenixPos);
-
-      phoenixRig.group.position.copy(prevPhoenixPos);
-      phoenixRig.group.lookAt(nextPhoenixPos);
-      phoenixRig.group.rotation.z += Math.cos(ang) * 0.24;
-
-      const flap = Math.sin(elapsed * 6.4) * 0.52;
-      phoenixRig.leftWing.rotation.z = flap;
-      phoenixRig.rightWing.rotation.z = -flap;
-      for (const tp of phoenixRig.tailPlumes) {
-        tp.pivot.rotation.x = Math.sin(elapsed * 5.2 - tp.phase) * 0.22;
-        tp.pivot.rotation.y = Math.cos(elapsed * 3.8 + tp.phase) * 0.14;
-      }
-
+      calcPos1(ang1, prevPhoenixPos);
+      calcPos1(ang1 + 0.05, nextPhoenixPos);
+      animatePhoenix(phoenixRig, prevPhoenixPos, nextPhoenixPos, ang1, 5.8, 0.28, 0);
       iceUniforms.uPhoenixPos.value.copy(prevPhoenixPos);
 
-      phoenixEmitAcc += dt * 95;
+      phoenixEmitAcc += dt * 78;
       while (phoenixEmitAcc >= 1) {
         phoenixEmitAcc -= 1;
         tmpPos.copy(prevPhoenixPos).add(
-          new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.3)
+          new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 1.4)
         );
-        tmpVel.set((Math.random() - 0.5) * 1.4, -0.5 - Math.random() * 1.3, (Math.random() - 0.5) * 1.4);
+        tmpVel.set((Math.random() - 0.5) * 1.3, -0.45 - Math.random() * 1.15, (Math.random() - 0.5) * 1.3);
         const col = Math.random() < 0.35 ? cPhoenixRed : Math.random() < 0.72 ? cMoltenGold : cWhiteGold;
-        spawnIronSpark(tmpPos, tmpVel, col, 1.2 + Math.random() * 0.65, 8.2, 0);
+        spawnIronSpark(tmpPos, tmpVel, col, 1.15 + Math.random() * 0.6, 7.6, 0);
+      }
+
+      // 凤二：冰穹金青仙凤凰（略高一层、反相位大跨度优雅交错伴飞，双凤成对呼应！）
+      const ang2 = elapsed * 0.46 + Math.PI * 0.92;
+      const calcPos2 = (t, out) => {
+        const px = -2.8 + Math.cos(t) * 13.4 - Math.sin(t * 2.0) * 2.0;
+        const pz = -19.2 + Math.sin(t) * 5.4;
+        const py = 9.8 + Math.cos(t * 2.0) * 2.0 + Math.sin(t) * 0.95;
+        return out.set(px, py, pz);
+      };
+      calcPos2(ang2, prevPhoenix2Pos);
+      calcPos2(ang2 + 0.05, nextPhoenix2Pos);
+      animatePhoenix(phoenixRig2, prevPhoenix2Pos, nextPhoenix2Pos, ang2, 5.4, 0.26, 2.2);
+      iceUniforms.uPhoenix2Pos.value.copy(prevPhoenix2Pos);
+
+      phoenix2EmitAcc += dt * 68;
+      while (phoenix2EmitAcc >= 1) {
+        phoenix2EmitAcc -= 1;
+        tmpPos.copy(prevPhoenix2Pos).add(
+          new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 1.3)
+        );
+        tmpVel.set((Math.random() - 0.5) * 1.2, -0.40 - Math.random() * 1.1, (Math.random() - 0.5) * 1.2);
+        const col = Math.random() < 0.48 ? cCelestialCyan : Math.random() < 0.78 ? cCelestialMint : cWhiteGold;
+        spawnIronSpark(tmpPos, tmpVel, col, 1.15 + Math.random() * 0.6, 7.2, 0);
       }
     }
 
