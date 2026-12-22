@@ -2,22 +2,29 @@ import * as THREE from 'three';
 import { getTreeRadiusAtHeight } from './sceneElements.js';
 
 /**
- * 盲盒潮玩级 Q 版圣诞萌宠玩偶工厂（参考三丽鸥 Pop Mart / TOP TOY 植绒盲盒比例与质感）：
- * - 大头圆嘟嘟麻薯脸比例（头身比约 58:42，宽间距低眼位 + 柔雾喷绘粉腮红 + 亮釉双星水润动漫眼）
- * - MeshPhysicalMaterial 植绒天鹅绒哑光毛绒质感（sheen）与亮釉糖果/蝴蝶结/眼眸材质对比
- * - 角色阵容：经典红蝴蝶结凯蒂猫、樱花粉礼服凯蒂猫、软云朵玉桂狗、俏皮弯耳酷洛米、
- *   草莓花朵美乐蒂、软糯贝雷帽布丁狗、圣诞帽泰迪熊、围巾小雪人、糖霜姜饼小人！
+ * 高还原三丽鸥盲盒 Q 版圣诞玩偶工厂：
+ * - 严格按三丽鸥官方比例与五官特征建模，并使用精确椭球面公式 surfaceZ 确保五官、腮红、胡须与徽章严丝合缝贴合脸部，绝不陷入或悬空！
+ * - 凯蒂猫（经典红裙 / 樱花粉裙）：标志性宽圆纯白猫脸、纯白圆润猫耳、右耳经典五瓣蝴蝶结、低位黑豆眼、鹅黄椭圆鼻、无嘴、六根黑胡须
+ * - 库洛米（圣诞酷洛米）：饱满亮白小脸完整露出黑色小丑兜帽、V 形帽沿、额心经典粉红小骷髅徽章、外弯双尖帽耳配粉球、上挑甜酷睫毛与俏皮笑嘴、小丑荷叶领与箭尾
+ * - 大耳狗/玉桂狗（雪夜大耳狗）：云朵般宽圆纯白棉花糖头、标志性垂落两侧并微微外展的长胖软垂耳、天蓝亮釉大眼、粉嫩椭圆腮红、软萌 w 小嘴、肉桂卷尾巴与迷你圣诞帽
+ * - 美乐蒂、布丁狗、泰迪熊、微笑小雪人、姜饼小人同步精修植绒盲盒质感！
  */
 
-/** 生成柔和喷绘渐变粉腮红透明贴图（告别生硬贴片小球，呈现软糯手办喷涂晕染腮红） */
-function createAirbrushBlushTexture(hex = '#ff6b9d') {
+/** 精确计算椭球 (rx, ry, rz) 正面在 (x, dy) 处的表面 Z 坐标，彻底杜绝五官穿模或沉陷 */
+function surfaceZ(rx, ry, rz, x, dy) {
+  const inside = 1.0 - (x * x) / (rx * rx) - (dy * dy) / (ry * ry);
+  return rz * Math.sqrt(Math.max(0.02, inside));
+}
+
+/** 生成柔和喷绘渐变粉腮红透明贴图 */
+function createAirbrushBlushTexture(hex = '#ff72a4') {
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 64;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
   g.addColorStop(0, hex);
-  g.addColorStop(0.55, `${hex}99`);
+  g.addColorStop(0.55, `${hex}a8`);
   g.addColorStop(1, `${hex}00`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -26,117 +33,104 @@ function createAirbrushBlushTexture(hex = '#ff6b9d') {
   return tex;
 }
 
-/** 生成酷洛米额头经典粉色俏皮小骷髅/桃心徽章贴图 */
+/** 生成高清晰库洛米额头经典粉色俏皮小骷髅徽章贴图 */
 function createKuromiSkullTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 128, 128);
-  // 粉色圆润可爱骷髅头
-  ctx.fillStyle = '#ff68a8';
-  ctx.strokeStyle = '#ffd8ea';
+  // 粉色圆润小骷髅轮廓
+  ctx.fillStyle = '#ff68aa';
+  ctx.strokeStyle = '#ffe0ee';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.ellipse(64, 56, 38, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(64, 54, 42, 32, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // 可爱三瓣小下颌
-  ctx.fillStyle = '#ff68a8';
+  // 三瓣可爱小下颌
+  ctx.fillStyle = '#ff68aa';
   ctx.beginPath();
-  ctx.roundRect(44, 74, 40, 22, 10);
+  ctx.roundRect(42, 74, 44, 24, 10);
   ctx.fill();
-  // 两只圆豆豆黑眼
-  ctx.fillStyle = '#24192e';
+  // 骷髅眼窝（带一点俏皮坏笑感）
+  ctx.fillStyle = '#1e1628';
   ctx.beginPath();
-  ctx.ellipse(48, 56, 7, 9, 0, 0, Math.PI * 2);
-  ctx.ellipse(80, 56, 7, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(46, 54, 8, 10, 0.12, 0, Math.PI * 2);
+  ctx.ellipse(82, 54, 8, 10, -0.12, 0, Math.PI * 2);
   ctx.fill();
-  // 中心小鼻点
+  // 小三角鼻与三颗牙齿缝
   ctx.beginPath();
-  ctx.arc(64, 68, 3.5, 0, Math.PI * 2);
+  ctx.arc(64, 68, 3.8, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#1e1628';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(56, 84);
+  ctx.lineTo(56, 96);
+  ctx.moveTo(72, 84);
+  ctx.lineTo(72, 96);
+  ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/** 创建软糯麻薯圆脸几何体（下半脸略丰满微嘟，自带盲盒捏脸萌感！） */
-function createMochiHeadGeo(radius = 0.39) {
-  const pts = [];
-  const segs = 20;
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs; // 0 = 底部 -> 1 = 头顶
-    const phi = t * Math.PI;
-    const sinP = Math.sin(phi);
-    const cosP = Math.cos(phi);
-    // 下半脸颊更圆润饱满，额头柔和微收，呈现地道盲盒 Q 版婴儿肥轮廓
-    const cheekPlump = 1.0 + Math.sin(t * Math.PI) * 0.08 + (1.0 - t) * Math.sin(t * Math.PI) * 0.14;
-    const r = Math.max(0.004, sinP * radius * cheekPlump);
-    const y = -cosP * radius * 0.88;
-    pts.push(new THREE.Vector2(r, y));
-  }
-  const geo = new THREE.LatheGeometry(pts, 28);
-  geo.scale(1.16, 1.0, 0.94);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** 创建植绒盲盒风软糯材质 */
+/** 创建软糯植绒盲盒材质 */
 function makePlushMat(colorHex, emissiveHex, emissiveIntensity = 0.44, sheenHex = 0xfff8f5) {
   return new THREE.MeshPhysicalMaterial({
     color: colorHex,
     emissive: emissiveHex,
     emissiveIntensity,
-    roughness: 0.72,
+    roughness: 0.70,
     metalness: 0.02,
-    sheen: 0.95,
-    sheenRoughness: 0.52,
+    sheen: 0.90,
+    sheenRoughness: 0.54,
     sheenColor: new THREE.Color(sheenHex),
   });
 }
 
-/** 创建亮釉糖果/蝴蝶结/水灵眼材质 */
+/** 创建亮釉眼眸/蝴蝶结/糖果材质 */
 function makeGlossyMat(colorHex, emissiveHex = 0x000000, emissiveIntensity = 0.35) {
   return new THREE.MeshPhysicalMaterial({
     color: colorHex,
     emissive: emissiveHex,
     emissiveIntensity,
-    roughness: 0.14,
-    metalness: 0.06,
+    roughness: 0.12,
+    metalness: 0.05,
     clearcoat: 1.0,
     clearcoatRoughness: 0.08,
   });
 }
 
 function createSharedMaterials() {
-  const blushTex = createAirbrushBlushTexture('#ff70a0');
+  const blushTex = createAirbrushBlushTexture('#ff78a8');
   const skullTex = createKuromiSkullTexture();
   return {
-    mochiHeadGeo: createMochiHeadGeo(0.39),
-    whitePlush: makePlushMat(0xfffbf8, 0x625a55, 0.46, 0xffffff),
-    creamPlush: makePlushMat(0xffeed8, 0x564634, 0.40, 0xfff9ee),
-    kittyRed: makeGlossyMat(0xf61f46, 0x6c0a1c, 0.46),
-    kittyRedPlush: makePlushMat(0xee2444, 0x620c1c, 0.44, 0xffc6d0),
-    sakuraPink: makePlushMat(0xffa4cc, 0x662a46, 0.45, 0xffeef6),
-    hotPink: makeGlossyMat(0xff4c8f, 0x6e1638, 0.46),
-    skyBlue: makeGlossyMat(0x3cb4ff, 0x165280, 0.48),
+    unitSphere: new THREE.SphereGeometry(1, 28, 22),
+    whitePlush: makePlushMat(0xfffcfa, 0x665e58, 0.48, 0xffffff),
+    creamPlush: makePlushMat(0xffeed8, 0x564634, 0.42, 0xfff9ee),
+    kittyRed: makeGlossyMat(0xf41c3c, 0x6a0a1a, 0.46),
+    kittyRedPlush: makePlushMat(0xec2040, 0x620c1c, 0.44, 0xffc8d2),
+    sakuraPink: makePlushMat(0xffa4cc, 0x662a46, 0.46, 0xffeef6),
+    hotPink: makeGlossyMat(0xff4c92, 0x6e1638, 0.48),
+    skyBlue: makeGlossyMat(0x28a4ff, 0x145288, 0.52),
     cloudIce: new THREE.MeshPhysicalMaterial({
-      color: 0xeaf7ff,
-      emissive: 0x6cc2ff,
-      emissiveIntensity: 0.38,
+      color: 0xeef8ff,
+      emissive: 0x70c6ff,
+      emissiveIntensity: 0.36,
       roughness: 0.25,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.86,
       sheen: 0.8,
       sheenColor: new THREE.Color(0xffffff),
     }),
-    noseYellow: makeGlossyMat(0xffd23c, 0x725004, 0.46),
-    butterYellow: makePlushMat(0xffe47e, 0x665218, 0.45, 0xfff8d8),
-    chocoBrown: makePlushMat(0x6e3c22, 0x2a1408, 0.34, 0xb88668),
-    kuromiBlack: makePlushMat(0x241d32, 0x181028, 0.36, 0x7a62a8),
+    noseYellow: makeGlossyMat(0xffcf2e, 0x725004, 0.48),
+    butterYellow: makePlushMat(0xffe47e, 0x665218, 0.46, 0xfff8d8),
+    chocoBrown: makePlushMat(0x6e3c22, 0x2a1408, 0.36, 0xb88668),
+    kuromiBlack: makePlushMat(0x20192b, 0x160f24, 0.34, 0x7a62a8),
     kuromiLavender: makePlushMat(0xc89aff, 0x4c2880, 0.44, 0xf2e4ff),
-    eyeBlack: makeGlossyMat(0x120e18, 0x06040a, 0.12),
+    eyeBlack: makeGlossyMat(0x110d16, 0x06040a, 0.10),
     eyeHighlight: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     goldTrim: new THREE.MeshStandardMaterial({ color: 0xf9ce58, roughness: 0.20, metalness: 0.88, emissive: 0x5c3c08, emissiveIntensity: 0.40 }),
     gingerBread: makePlushMat(0xd48042, 0x52280c, 0.40, 0xffd2a8),
@@ -144,91 +138,110 @@ function createSharedMaterials() {
     carrotOrange: makeGlossyMat(0xff7a22, 0x662600, 0.46),
     hollyGreen: makePlushMat(0x22c258, 0x0c4a20, 0.40, 0xb8ffd0),
     hatDark: makePlushMat(0x262c44, 0x14182a, 0.30, 0x7080a8),
-    whiskerDark: new THREE.MeshBasicMaterial({ color: 0x2a202c }),
-    blushDecal: new THREE.MeshBasicMaterial({ map: blushTex, transparent: true, opacity: 0.82, depthWrite: false }),
+    whiskerDark: new THREE.MeshBasicMaterial({ color: 0x1a141c }),
+    blushDecal: new THREE.MeshBasicMaterial({ map: blushTex, transparent: true, opacity: 0.78, depthWrite: false }),
     kuromiSkull: new THREE.MeshBasicMaterial({ map: skullTex, transparent: true, depthWrite: false }),
   };
 }
 
-/** 添加盲盒级亮釉双星水灵动漫大眼（低眼位宽间距，自带微微水光反光 + 可选俏皮小睫毛） */
-function addAnimeEyes(parent, mats, xDist, y, z, radius = 0.052, eyeMat = mats.eyeBlack, withLash = false) {
+/** 贴合椭球脸部表面的经典三丽鸥竖椭圆亮釉萌眼 */
+function addSurfaceEyes(parent, mats, faceCenter, radii, xDist, dy, eyeRadius, eyeMat = mats.eyeBlack, opts = {}) {
+  const { lash = false, subtleHighlight = false, scaleX = 0.82, scaleY = 1.24 } = opts;
+  const [cx, cy, cz] = faceCenter;
+  const [rx, ry, rz] = radii;
+  const zSurf = cz + surfaceZ(rx, ry, rz, xDist, dy);
+
   [-1, 1].forEach((side) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 14), eyeMat);
-    eye.scale.set(0.92, 1.20, 0.64);
-    eye.position.set(side * xDist, y, z);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius, 16, 14), eyeMat);
+    eye.scale.set(scaleX, scaleY, 0.50);
+    eye.position.set(cx + side * xDist, cy + dy, zSurf + 0.006);
+    eye.rotation.y = side * 0.28;
     parent.add(eye);
 
-    // 右上主大星光高光
-    const sp1 = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.38, 10, 8), mats.eyeHighlight);
-    sp1.position.set(side * xDist + radius * 0.26, y + radius * 0.38, z + radius * 0.56);
+    const hlScale = subtleHighlight ? 0.26 : 0.34;
+    const sp1 = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius * hlScale, 8, 8), mats.eyeHighlight);
+    sp1.position.set(cx + side * xDist + eyeRadius * 0.22, cy + dy + eyeRadius * 0.34, zSurf + eyeRadius * 0.48);
     parent.add(sp1);
 
-    // 左下柔光次高光点（瞬间点亮水汪汪眼眸！）
-    const sp2 = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.19, 8, 6), mats.eyeHighlight);
-    sp2.position.set(side * xDist - radius * 0.24, y - radius * 0.28, z + radius * 0.56);
-    parent.add(sp2);
+    if (!subtleHighlight) {
+      const sp2 = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius * 0.16, 6, 6), mats.eyeHighlight);
+      sp2.position.set(cx + side * xDist - eyeRadius * 0.20, cy + dy - eyeRadius * 0.28, zSurf + eyeRadius * 0.48);
+      parent.add(sp2);
+    }
 
-    if (withLash) {
-      const lash = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.12, radius * 0.52, 4, 6), mats.eyeBlack);
-      lash.position.set(side * (xDist + radius * 0.78), y + radius * 0.62, z + radius * 0.28);
-      lash.rotation.z = -side * 0.78;
-      parent.add(lash);
+    if (lash) {
+      // 库洛米/美乐蒂标志性外眼角微翘小睫毛
+      const lash1 = new THREE.Mesh(new THREE.CapsuleGeometry(eyeRadius * 0.14, eyeRadius * 0.56, 4, 6), mats.eyeBlack);
+      lash1.position.set(cx + side * (xDist + eyeRadius * 0.80), cy + dy + eyeRadius * 0.60, zSurf + 0.010);
+      lash1.rotation.z = -side * 0.82;
+      lash1.rotation.y = side * 0.28;
+      parent.add(lash1);
     }
   });
 }
 
-/** 添加柔雾喷绘渐变粉腮红（贴合麻薯脸颊弧度，软嫩自然不生硬） */
-function addRosyCheeks(parent, mats, xDist, y, z, size = 0.15) {
+/** 贴合椭球脸颊表面的柔雾粉腮红 */
+function addSurfaceBlush(parent, mats, faceCenter, radii, xDist, dy, size = 0.13) {
+  const [cx, cy, cz] = faceCenter;
+  const [rx, ry, rz] = radii;
+  const zSurf = cz + surfaceZ(rx, ry, rz, xDist, dy);
   [-1, 1].forEach((side) => {
-    const cheek = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.25, size * 0.85), mats.blushDecal);
-    cheek.position.set(side * xDist, y, z);
-    cheek.rotation.y = side * 0.36;
+    const cheek = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.32, size * 0.82), mats.blushDecal);
+    cheek.position.set(cx + side * xDist, cy + dy, zSurf + 0.008);
+    cheek.rotation.y = side * Math.asin(THREE.MathUtils.clamp(xDist / rx, -0.85, 0.85)) * 0.82;
     parent.add(cheek);
   });
 }
 
-/** 添加小猫/小狗可爱软萌 ω 甜笑嘴 */
-function addCuteSmile(parent, mat, y, z, scale = 1.0) {
+/** 贴合表面的精致 w 软萌甜笑嘴 */
+function addCuteSmile(parent, mat, x, y, z, scale = 1.0) {
   [-1, 1].forEach((side) => {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.030 * scale, 0.0085 * scale, 6, 12, Math.PI), mat);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.028 * scale, 0.008 * scale, 6, 12, Math.PI), mat);
     arc.rotation.z = Math.PI;
-    arc.position.set(side * 0.026 * scale, y, z);
+    arc.position.set(x + side * 0.024 * scale, y, z);
     parent.add(arc);
   });
 }
 
-/** 饱满亮釉蝴蝶结（带双侧丝带小垂尾 + 中心珍珠/金扣） */
+/** 经典三丽鸥 Hello Kitty 五瓣结构立体蝴蝶结（两外环 + 两内褶 + 中心圆结，还原度拉满！） */
+function createKittyBow(bowMat) {
+  const bowGroup = new THREE.Group();
+  const outerGeo = new THREE.SphereGeometry(0.108, 16, 12);
+  const innerGeo = new THREE.SphereGeometry(0.056, 12, 10);
+  [-1, 1].forEach((side) => {
+    const outer = new THREE.Mesh(outerGeo, bowMat);
+    outer.scale.set(1.16, 0.96, 0.62);
+    outer.position.set(side * 0.105, 0, 0);
+    outer.rotation.z = -side * 0.08;
+    const inner = new THREE.Mesh(innerGeo, bowMat);
+    inner.scale.set(1.05, 0.82, 0.68);
+    inner.position.set(side * 0.062, 0, 0.036);
+    bowGroup.add(outer, inner);
+  });
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), bowMat);
+  knot.scale.set(1.0, 0.96, 0.82);
+  knot.position.set(0, 0, 0.042);
+  bowGroup.add(knot);
+  return bowGroup;
+}
+
+/** 通用软萌小蝴蝶结 */
 function createPlushBow(bowMat, centerMat) {
   const bowGroup = new THREE.Group();
-  const loopGeo = new THREE.SphereGeometry(0.105, 16, 12);
+  const loopGeo = new THREE.SphereGeometry(0.095, 14, 12);
   const bowL = new THREE.Mesh(loopGeo, bowMat);
-  bowL.scale.set(1.24, 0.94, 0.72);
-  bowL.position.set(-0.098, 0, 0);
-  bowL.rotation.z = 0.12;
+  bowL.scale.set(1.22, 0.92, 0.68);
+  bowL.position.set(-0.092, 0, 0);
   const bowR = new THREE.Mesh(loopGeo, bowMat);
-  bowR.scale.set(1.24, 0.94, 0.72);
-  bowR.position.set(0.098, 0, 0);
-  bowR.rotation.z = -0.12;
-  const bowMid = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 10), centerMat || bowMat);
-  bowMid.position.set(0, 0, 0.032);
+  bowR.scale.set(1.22, 0.92, 0.68);
+  bowR.position.set(0.092, 0, 0);
+  const bowMid = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), centerMat || bowMat);
+  bowMid.position.set(0, 0, 0.030);
   bowGroup.add(bowL, bowR, bowMid);
   return bowGroup;
 }
 
-/** 迷你圣诞发光小星星道具（让玩偶抱在怀里，盲盒仪式感拉满！） */
-function createMiniStarProp(mat, scale = 1.0) {
-  const g = new THREE.Group();
-  const s1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), mat);
-  s1.scale.set(1.0, 1.0, 0.45);
-  const s2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), mat);
-  s2.scale.set(1.0, 1.0, 0.45);
-  s2.rotation.z = Math.PI * 0.25;
-  g.add(s1, s2);
-  g.scale.setScalar(scale);
-  return g;
-}
-
-/** 1. 盲盒 Q 版凯蒂猫圣诞玩偶（经典红裙 / 樱花粉礼服两款，麻薯萌脸 + 亮釉大蝴蝶结 + 怀抱迷你星钻/红心） */
+/** 1. 高还原经典凯蒂猫 Hello Kitty（宽椭圆纯白猫脸 + 纯白圆润猫耳 + 五瓣立体大蝴蝶结 + 黑豆眼 + 鹅黄椭圆鼻 + 无嘴 + 贴脸六根黑胡须） */
 function createKittyFigurine(mats, withHook = true, variant = 'red') {
   const isPink = variant === 'pink';
   const bowMat = isPink ? mats.hotPink : mats.kittyRed;
@@ -236,205 +249,393 @@ function createKittyFigurine(mats, withHook = true, variant = 'red') {
   const g = new THREE.Group();
   g.userData.figurineName = isPink ? '樱花粉凯蒂猫' : '圣诞凯蒂猫';
 
-  // 软糯大麻薯白猫头
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.whitePlush);
-  head.position.set(0, 0.48, 0);
+  // 经典纯白宽横向圆润椭圆猫头（无多余下坠，完全还原官方轮廓！）
+  const rx = 0.455;
+  const ry = 0.345;
+  const rz = 0.355;
+  const headCenter = [0, 0.49, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.whitePlush);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(head);
 
-  // 圆润软萌小猫耳（双层柔粉内耳）
+  // 官方纯白宽底圆润三角形猫耳（无粉色内耳，自然融于头顶两侧）
+  const earPts = [
+    new THREE.Vector2(0.001, 0.25),
+    new THREE.Vector2(0.055, 0.23),
+    new THREE.Vector2(0.115, 0.14),
+    new THREE.Vector2(0.165, 0.02),
+    new THREE.Vector2(0.175, -0.05),
+  ];
+  const kittyEarGeo = new THREE.LatheGeometry(earPts, 20);
+  kittyEarGeo.scale(1.0, 1.0, 0.72);
   [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), mats.whitePlush);
-    ear.scale.set(0.92, 1.26, 0.72);
-    ear.position.set(side * 0.29, 0.74, -0.02);
-    ear.rotation.z = -side * 0.34;
-    const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), mats.sakuraPink);
-    earIn.scale.set(0.82, 1.12, 0.50);
-    earIn.position.set(side * 0.295, 0.73, 0.058);
-    earIn.rotation.z = -side * 0.34;
-    g.add(ear, earIn);
+    const ear = new THREE.Mesh(kittyEarGeo, mats.whitePlush);
+    ear.position.set(side * 0.295, 0.67, -0.01);
+    ear.rotation.z = -side * 0.42;
+    g.add(ear);
   });
 
-  // 标志性俏皮歪戴亮釉大蝴蝶结 + 珍珠/金珠点缀
-  const bowGroup = createPlushBow(bowMat, isPink ? mats.whitePlush : mats.goldTrim);
-  bowGroup.position.set(0.26, 0.73, 0.16);
-  bowGroup.rotation.set(0.12, -0.22, -0.34);
+  // 标志性五瓣结构经典蝴蝶结（稳稳贴在右耳根部前方，画面右侧！）
+  const bowGroup = createKittyBow(bowMat);
+  bowGroup.position.set(0.245, 0.735, 0.165);
+  bowGroup.rotation.set(0.16, -0.26, -0.36);
   g.add(bowGroup);
 
-  // 低眼位宽间距水灵豆豆眼 + 亮釉鹅黄椭圆鼻 + 柔雾喷绘粉腮红 + 精致六根胡须
-  addAnimeEyes(g, mats, 0.185, 0.445, 0.355, 0.048, mats.eyeBlack, isPink);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), mats.noseYellow);
-  nose.scale.set(1.40, 0.84, 0.72);
-  nose.position.set(0, 0.38, 0.382);
-  g.add(nose);
-  addRosyCheeks(g, mats, 0.275, 0.375, 0.335, 0.165);
+  // 经典低位宽距纯黑竖椭圆豆豆眼（轻微高光，无睫毛）+ 居中鹅黄横椭圆鼻 + 淡淡柔雾腮红 + 无嘴
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.195, -0.032, 0.044, mats.eyeBlack, {
+    lash: false,
+    subtleHighlight: true,
+    scaleX: 0.78,
+    scaleY: 1.28,
+  });
 
-  const whiskerGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.155, 6);
+  const noseY = -0.088;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 12), mats.noseYellow);
+  nose.scale.set(1.48, 0.90, 0.56);
+  nose.position.set(0, headCenter[1] + noseY, surfaceZ(rx, ry, rz, 0, noseY) + 0.008);
+  g.add(nose);
+
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.275, -0.105, 0.125);
+
+  // 两侧各三根贴合脸颊弧线自然伸出的经典黑胡须（绝不浮空！）
+  const whiskerGeo = new THREE.CylinderGeometry(0.010, 0.0085, 0.155, 6);
   whiskerGeo.rotateZ(Math.PI / 2);
   [-1, 1].forEach((side) => {
-    [-0.18, 0.0, 0.18].forEach((ang, wi) => {
+    [
+      { dy: 0.005, tilt: 0.18 },
+      { dy: -0.048, tilt: 0.0 },
+      { dy: -0.100, tilt: -0.18 },
+    ].forEach(({ dy, tilt }) => {
+      const wx = side * 0.425;
+      const wz = surfaceZ(rx, ry, rz, 0.39, dy) * 0.78;
       const w = new THREE.Mesh(whiskerGeo, mats.whiskerDark);
-      w.position.set(side * 0.44, 0.44 - wi * 0.052, 0.18);
-      w.rotation.z = side * ang;
-      w.rotation.y = -side * 0.35;
+      w.position.set(wx, headCenter[1] + dy, wz);
+      w.rotation.z = side * tilt;
+      w.rotation.y = -side * 0.28;
       g.add(w);
     });
   });
 
-  // 娇小圆润圣诞白绒边斗篷裙 + 胸前小金铃铛 + 怀抱发光星星/爱心
-  const dress = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.38, 22), dressMat);
+  // 简洁精致圣诞白绒边斗篷裙（还原“三个苹果高”软萌三头身比例，胸前仅配精致小金铃铛）
+  const dress = new THREE.Mesh(new THREE.ConeGeometry(0.285, 0.38, 22), dressMat);
   dress.position.set(0, 0.04, 0);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.048, 10, 22), mats.whitePlush);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.044, 10, 22), mats.whitePlush);
   collar.rotation.x = Math.PI / 2;
   collar.position.set(0, 0.19, 0);
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.048, 10, 24), mats.whitePlush);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.044, 10, 24), mats.whitePlush);
   hem.rotation.x = Math.PI / 2;
   hem.position.set(0, -0.14, 0);
-  const chestBell = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), mats.goldTrim);
-  chestBell.position.set(0, 0.135, 0.195);
-  const prop = createMiniStarProp(isPink ? mats.hotPink : mats.goldTrim, 0.95);
-  prop.position.set(0, 0.02, 0.25);
-  g.add(dress, collar, hem, chestBell, prop);
+  const chestBell = new THREE.Mesh(new THREE.SphereGeometry(0.040, 10, 8), mats.goldTrim);
+  chestBell.position.set(0, 0.135, 0.185);
+  g.add(dress, collar, hem, chestBell);
 
-  // 肉嘟嘟短萌小白手与坐姿圆脚丫
+  // 圆嘟嘟经典小白手与小圆脚
   [-1, 1].forEach((side) => {
     const arm = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), mats.whitePlush);
-    arm.scale.set(1.15, 0.85, 0.92);
-    arm.position.set(side * 0.20, 0.05, 0.17);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.086, 12, 10), mats.whitePlush);
-    foot.scale.set(0.95, 0.72, 1.24);
-    foot.position.set(side * 0.125, -0.195, 0.10);
+    arm.scale.set(1.22, 0.86, 0.88);
+    arm.position.set(side * 0.255, 0.075, 0.08);
+    arm.rotation.z = -side * 0.36;
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), mats.whitePlush);
+    foot.scale.set(0.95, 0.72, 1.22);
+    foot.position.set(side * 0.12, -0.195, 0.07);
     g.add(arm, foot);
   });
 
-  if (withHook) addGoldenHook(g, mats, 0.92);
+  if (withHook) addGoldenHook(g, mats, 0.90);
   return g;
 }
 
-/** 2. 软云朵玉桂狗盲盒玩偶（流线微翘大长垂耳 + 天蓝亮釉梦幻大眼 + 甜笑嘴 + 小云朵托底 + 红绒圣诞披肩） */
+/** 2. 高还原大耳狗/玉桂狗 Cinnamoroll（纯白宽棉花糖圆脸 + 标志性垂落两侧长胖大垂耳 + 天蓝亮釉大眼 + 无鼻 + w 小嘴 + 肉桂卷尾巴） */
 function createCinnamonPuppyFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '雪夜玉桂狗';
 
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.whitePlush);
-  head.scale.set(0.98, 0.98, 1.0);
-  head.position.set(0, 0.47, 0);
+  // 标志性软乎乎纯白宽棉花糖椭圆头
+  const rx = 0.44;
+  const ry = 0.325;
+  const rz = 0.345;
+  const headCenter = [0, 0.48, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.whitePlush);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(head);
 
-  // 标志性如云朵般飘逸微翘的曲面长垂耳（CatmullRomCurve3 软雕塑造型）
+  // 大耳狗灵魂特征：从头顶两侧自然向下垂落并柔和外展的长胖软垂耳（不再像飞机翅膀平伸！）
   [-1, 1].forEach((side) => {
     const earCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.34, 0.50, -0.02),
-      new THREE.Vector3(side * 0.56, 0.42, 0.02),
-      new THREE.Vector3(side * 0.74, 0.28, 0.06),
-      new THREE.Vector3(side * 0.86, 0.33, 0.08),
+      new THREE.Vector3(side * 0.35, 0.51, -0.02),
+      new THREE.Vector3(side * 0.52, 0.34, 0.01),
+      new THREE.Vector3(side * 0.62, 0.13, 0.04),
+      new THREE.Vector3(side * 0.70, -0.01, 0.06),
     ]);
-    const earGeo = new THREE.TubeGeometry(earCurve, 16, 0.13, 12, false);
+    const earGeo = new THREE.TubeGeometry(earCurve, 20, 0.145, 14, false);
     const ep = earGeo.attributes.position;
     for (let i = 0; i < ep.count; i++) {
-      ep.setZ(i, ep.getZ(i) * 0.58);
+      const y = ep.getY(i);
+      // 耳根略收窄、下段圆润蓬松扁软，完美复刻大耳狗长垂耳曲线
+      const t = THREE.MathUtils.clamp((0.51 - y) / 0.54, 0, 1);
+      const bulge = 0.78 + Math.sin(t * Math.PI * 0.85) * 0.36;
+      const cx = THREE.MathUtils.lerp(side * 0.35, side * 0.70, t);
+      ep.setX(i, cx + (ep.getX(i) - cx) * bulge);
+      ep.setZ(i, ep.getZ(i) * 0.56);
     }
     earGeo.computeVertexNormals();
     const ear = new THREE.Mesh(earGeo, mats.whitePlush);
-    const earEnd = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), mats.whitePlush);
-    earEnd.scale.set(1.1, 0.92, 0.58);
-    earEnd.position.set(side * 0.86, 0.33, 0.08);
-    g.add(ear, earEnd);
+    const earTip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), mats.whitePlush);
+    earTip.scale.set(1.06, 0.94, 0.56);
+    earTip.position.set(side * 0.70, -0.01, 0.06);
+    g.add(ear, earTip);
   });
 
-  // 天蓝色水灵亮釉大眼 + 柔雾粉腮红 + 可爱天蓝 ω 笑嘴
-  addAnimeEyes(g, mats, 0.165, 0.445, 0.35, 0.056, mats.skyBlue, false);
-  addRosyCheeks(g, mats, 0.265, 0.37, 0.33, 0.175);
-  addCuteSmile(g, mats.skyBlue, 0.38, 0.375, 1.12);
+  // 官方天蓝色亮釉竖椭圆大眼（宽间距贴合脸面）+ 粉嫩椭圆腮红 + 居中甜萌 w 笑嘴（官方无鼻子！）
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.18, -0.025, 0.050, mats.skyBlue, {
+    lash: false,
+    subtleHighlight: false,
+    scaleX: 0.84,
+    scaleY: 1.24,
+  });
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.26, -0.095, 0.15);
+  const mouthZ = surfaceZ(rx, ry, rz, 0, -0.065) + 0.008;
+  addCuteSmile(g, mats.skyBlue, 0, headCenter[1] - 0.068, mouthZ, 1.02);
 
-  // 歪戴小圣诞帽
+  // 小巧精致歪戴红圣诞帽（点缀节日感且不喧宾夺主）
   const hat = new THREE.Group();
-  hat.position.set(-0.10, 0.77, 0.02);
+  hat.position.set(-0.11, 0.77, 0.01);
   hat.rotation.z = 0.28;
-  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.175, 0.29, 16), mats.kittyRedPlush);
-  hatCone.position.y = 0.12;
-  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.048, 10, 20), mats.whitePlush);
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.155, 0.26, 16), mats.kittyRedPlush);
+  hatCone.position.y = 0.11;
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 10, 20), mats.whitePlush);
   hatBrim.rotation.x = Math.PI / 2;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), mats.whitePlush);
-  pom.position.set(0.04, 0.27, 0);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), mats.whitePlush);
+  pom.position.set(0.03, 0.25, 0);
   hat.add(hatCone, hatBrim, pom);
   g.add(hat);
 
-  // 娇小圆滚滚小白身子 + 圣诞红披肩围巾金铃铛 + 肉桂卷小尾巴 + 脚下梦幻小云朵
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), mats.whitePlush);
-  body.scale.set(1.04, 1.04, 0.94);
+  // 圆糯娇小纯白小狗身体 + 圣诞红蝴蝶结围巾 + 标志性螺旋肉桂卷尾巴
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.235, 18, 14), mats.whitePlush);
+  body.scale.set(1.06, 1.04, 0.94);
   body.position.set(0, 0.04, 0);
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.054, 10, 20), mats.kittyRedPlush);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.046, 10, 20), mats.kittyRedPlush);
   scarf.rotation.x = Math.PI / 2;
-  scarf.position.set(0, 0.185, 0);
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), mats.goldTrim);
-  bell.position.set(0, 0.145, 0.22);
-  const curlyTail = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.038, 8, 16), mats.whitePlush);
-  curlyTail.position.set(0, -0.01, -0.25);
-  const starProp = createMiniStarProp(mats.goldTrim, 0.90);
-  starProp.position.set(0, 0.03, 0.25);
-  g.add(body, scarf, bell, curlyTail, starProp);
+  scarf.position.set(0, 0.175, 0);
+  const neckBow = createPlushBow(mats.kittyRed, mats.goldTrim);
+  neckBow.scale.setScalar(0.60);
+  neckBow.position.set(0, 0.15, 0.21);
+
+  // 立体肉桂卷螺旋尾巴
+  const tailPts = [];
+  for (let i = 0; i <= 18; i++) {
+    const a = (i / 18) * Math.PI * 2.4;
+    const tr = 0.02 + (i / 18) * 0.085;
+    tailPts.push(new THREE.Vector3(Math.cos(a) * tr, 0.01 + Math.sin(a) * tr, -0.255 - (i / 18) * 0.03));
+  }
+  const curlyTail = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailPts), 20, 0.036, 8, false),
+    mats.whitePlush
+  );
+  g.add(body, scarf, neckBow, curlyTail);
 
   [-1, 1].forEach((side) => {
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), mats.whitePlush);
-    paw.position.set(side * 0.19, 0.06, 0.17);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), mats.whitePlush);
-    foot.position.set(side * 0.115, -0.19, 0.10);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), mats.whitePlush);
+    paw.scale.set(1.15, 0.85, 0.92);
+    paw.position.set(side * 0.225, 0.065, 0.11);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), mats.whitePlush);
+    foot.scale.set(0.95, 0.75, 1.18);
+    foot.position.set(side * 0.115, -0.19, 0.09);
     g.add(paw, foot);
   });
 
   if (!withHook) {
-    // 地面玉桂狗脚下垫一朵半透明星光软云朵，盲盒质感拉满！
+    // 地面大耳狗脚下梦幻软云朵底座
     [-0.18, 0, 0.18].forEach((cx, ci) => {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(ci === 1 ? 0.20 : 0.15, 12, 10), mats.cloudIce);
-      puff.scale.set(1.25, 0.52, 1.15);
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(ci === 1 ? 0.20 : 0.145, 12, 10), mats.cloudIce);
+      puff.scale.set(1.25, 0.48, 1.15);
       puff.position.set(cx, -0.22, 0.02);
       g.add(puff);
     });
   }
 
-  if (withHook) addGoldenHook(g, mats, 1.00);
+  if (withHook) addGoldenHook(g, mats, 0.96);
   return g;
 }
 
-/** 3. 草莓美乐蒂盲盒玩偶（圆软粉绒兜帽 + 左直右折柔和弯耳 + 立体五瓣樱花 + 怀抱亮釉红心） */
+/** 3. 高还原俏皮酷洛米 Kuromi（完整清晰纯白圆脸露出黑色小丑兜帽 + V 形帽沿 + 清晰粉色骷髅徽章 + 双尖粉球帽耳 + 甜酷上挑睫毛与坏笑嘴 + 小丑荷叶领箭尾） */
+function createKuromiFigurine(mats, withHook = true) {
+  const g = new THREE.Group();
+  g.userData.figurineName = '圣诞酷洛米';
+
+  // 外层黑色小丑兜帽（居中偏后 z=-0.04，确保绝不吞没纯白正脸！）
+  const hoodRx = 0.445;
+  const hoodRy = 0.395;
+  const hoodRz = 0.375;
+  const hoodCenter = [0, 0.50, -0.04];
+  const hood = new THREE.Mesh(mats.unitSphere, mats.kuromiBlack);
+  hood.scale.set(hoodRx, hoodRy, hoodRz);
+  hood.position.set(...hoodCenter);
+  g.add(hood);
+
+  // 饱满明亮的纯白小脸（前置 z=+0.155，前端比黑帽凸出 +0.08，脸型与五官 100% 清晰无遮挡！）
+  const faceRx = 0.345;
+  const faceRy = 0.275;
+  const faceRz = 0.260;
+  const faceCenter = [0, 0.43, 0.155];
+  const face = new THREE.Mesh(mats.unitSphere, mats.whitePlush);
+  face.scale.set(faceRx, faceRy, faceRz);
+  face.position.set(...faceCenter);
+  g.add(face);
+
+  // 酷洛米标志性额头黑色小尖角帽沿（Widow's Peak），精致勾勒白脸上沿
+  const peak = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.13, 12), mats.kuromiBlack);
+  peak.rotation.x = Math.PI + 0.32;
+  peak.scale.set(1.25, 1.0, 0.45);
+  peak.position.set(0, 0.625, 0.355);
+  g.add(peak);
+
+  // 标志性外弯渐细双小丑尖耳 + 饱满粉红小毛球
+  [-1, 1].forEach((side) => {
+    const earCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.18, 0.78, -0.03),
+      new THREE.Vector3(side * 0.34, 0.98, 0.00),
+      new THREE.Vector3(side * 0.48, 1.07, 0.04),
+    ]);
+    const earGeo = new THREE.TubeGeometry(earCurve, 16, 0.125, 12, false);
+    const ep = earGeo.attributes.position;
+    for (let i = 0; i < ep.count; i++) {
+      const y = ep.getY(i);
+      const t = THREE.MathUtils.clamp((y - 0.78) / 0.31, 0, 1);
+      const taper = 1.0 - t * 0.62;
+      const cx = THREE.MathUtils.lerp(side * 0.18, side * 0.48, t);
+      ep.setX(i, cx + (ep.getX(i) - cx) * taper);
+      ep.setZ(i, ep.getZ(i) * taper);
+    }
+    earGeo.computeVertexNormals();
+    const jesterEar = new THREE.Mesh(earGeo, mats.kuromiBlack);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.076, 14, 12), mats.hotPink);
+    pom.position.set(side * 0.50, 1.09, 0.05);
+    g.add(jesterEar, pom);
+  });
+
+  // 额头正中清晰粉色小骷髅徽章（精确贴在黑色额头外表面，绝不被遮挡！）
+  const skullDy = 0.715 - hoodCenter[1];
+  const skullZ = hoodCenter[2] + surfaceZ(hoodRx, hoodRy, hoodRz, 0, skullDy) + 0.022;
+  const skullBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.21), mats.kuromiSkull);
+  skullBadge.position.set(0, 0.715, skullZ);
+  skullBadge.rotation.x = -0.52;
+  g.add(skullBadge);
+
+  // 甜酷上挑睫毛黑亮大眼 + 粉嫩小椭圆鼻 + 俏皮坏笑弯嘴 + 淡粉柔雾腮红
+  addSurfaceEyes(g, mats, faceCenter, [faceRx, faceRy, faceRz], 0.145, 0.005, 0.046, mats.eyeBlack, {
+    lash: true,
+    subtleHighlight: false,
+    scaleX: 0.86,
+    scaleY: 1.20,
+  });
+
+  const noseDy = -0.045;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), mats.hotPink);
+  nose.scale.set(1.30, 0.85, 0.58);
+  nose.position.set(0, faceCenter[1] + noseDy, faceCenter[2] + surfaceZ(faceRx, faceRy, faceRz, 0, noseDy) + 0.008);
+  g.add(nose);
+
+  // 俏皮坏笑小弧嘴
+  const smileDy = -0.095;
+  const smileZ = faceCenter[2] + surfaceZ(faceRx, faceRy, faceRz, 0, smileDy) + 0.008;
+  const smirk = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.0095, 6, 14, Math.PI * 0.82), mats.kuromiBlack);
+  smirk.rotation.z = Math.PI * 1.12;
+  smirk.position.set(0, faceCenter[1] + smileDy + 0.024, smileZ);
+  g.add(smirk);
+
+  addSurfaceBlush(g, mats, faceCenter, [faceRx, faceRy, faceRz], 0.22, -0.055, 0.125);
+
+  // 薰衣草紫圣诞裙 + 经典多瓣白色小丑荷叶领（每个领尖配一颗粉红小球！）+ 黑色小恶魔箭尾
+  const dress = new THREE.Mesh(new THREE.ConeGeometry(0.285, 0.37, 20), mats.kuromiLavender);
+  dress.position.set(0, 0.04, 0);
+  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.042, 10, 20), mats.whitePlush);
+  collarRing.rotation.x = Math.PI / 2;
+  collarRing.position.set(0, 0.185, 0);
+  // 一圈 6 个小丑锯齿领瓣与粉红圆球
+  for (let ci = 0; ci < 6; ci++) {
+    const a = (ci / 6) * Math.PI * 2 + Math.PI / 6;
+    const petal = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.13, 8), mats.whitePlush);
+    petal.position.set(Math.sin(a) * 0.18, 0.155, Math.cos(a) * 0.18);
+    petal.rotation.x = Math.PI - Math.cos(a) * 0.55;
+    petal.rotation.z = Math.sin(a) * 0.55;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mats.hotPink);
+    ball.position.set(Math.sin(a) * 0.23, 0.105, Math.cos(a) * 0.23);
+    g.add(petal, ball);
+  }
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.042, 10, 22), mats.kuromiBlack);
+  hem.rotation.x = Math.PI / 2;
+  hem.position.set(0, -0.14, 0);
+
+  // 黑色弯尾 + 粉色小恶魔箭头尖
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.04, -0.22),
+    new THREE.Vector3(0.06, -0.02, -0.34),
+    new THREE.Vector3(0.14, 0.08, -0.38),
+  ]);
+  const tailStem = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 10, 0.022, 8, false), mats.kuromiBlack);
+  const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.12, 6), mats.hotPink);
+  tailTip.position.set(0.16, 0.11, -0.39);
+  tailTip.rotation.set(-0.4, 0, -0.4);
+  g.add(dress, collarRing, hem, tailStem, tailTip);
+
+  [-1, 1].forEach((side) => {
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.080, 10, 8), mats.whitePlush);
+    paw.position.set(side * 0.225, 0.06, 0.12);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), mats.whitePlush);
+    foot.position.set(side * 0.115, -0.195, 0.08);
+    g.add(paw, foot);
+  });
+
+  if (withHook) addGoldenHook(g, mats, 1.08);
+  return g;
+}
+
+/** 4. 草莓美乐蒂 My Melody（粉绒圆兜帽 + 完整露出奶白小脸 + 左直右折柔和弯兔耳 + 五瓣小白花 + 怀抱红桃心） */
 function createPinkBunnyFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '草莓美乐蒂';
 
-  const hood = new THREE.Mesh(mats.mochiHeadGeo, mats.sakuraPink);
-  hood.scale.set(1.02, 1.04, 1.04);
-  hood.position.set(0, 0.47, -0.02);
+  const hood = new THREE.Mesh(mats.unitSphere, mats.sakuraPink);
+  hood.scale.set(0.435, 0.39, 0.37);
+  hood.position.set(0, 0.49, -0.04);
   g.add(hood);
 
-  // 露出的奶白软糯圆脸
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 16), mats.whitePlush);
-  face.scale.set(1.10, 0.90, 0.72);
-  face.position.set(0, 0.44, 0.17);
+  // 清晰凸出露出粉兜帽的纯白圆润小脸
+  const faceRx = 0.335;
+  const faceRy = 0.275;
+  const faceRz = 0.260;
+  const faceCenter = [0, 0.435, 0.15];
+  const face = new THREE.Mesh(mats.unitSphere, mats.whitePlush);
+  face.scale.set(faceRx, faceRy, faceRz);
+  face.position.set(...faceCenter);
   g.add(face);
 
-  // 左直右折柔和弯曲软兔耳（TubeGeometry 自然垂弯）
+  // 左直右折柔和弯曲软兔耳
   const leftEarCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.15, 0.76, -0.02),
-    new THREE.Vector3(-0.19, 0.96, -0.01),
-    new THREE.Vector3(-0.17, 1.12, 0.02),
+    new THREE.Vector3(-0.15, 0.78, -0.02),
+    new THREE.Vector3(-0.19, 0.98, -0.01),
+    new THREE.Vector3(-0.17, 1.14, 0.02),
   ]);
   const leftEar = new THREE.Mesh(new THREE.TubeGeometry(leftEarCurve, 12, 0.092, 10, false), mats.sakuraPink);
   const leftTip = new THREE.Mesh(new THREE.SphereGeometry(0.092, 10, 8), mats.sakuraPink);
-  leftTip.position.set(-0.17, 1.12, 0.02);
+  leftTip.position.set(-0.17, 1.14, 0.02);
 
   const rightEarCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.16, 0.76, -0.02),
-    new THREE.Vector3(0.25, 0.92, 0.03),
-    new THREE.Vector3(0.36, 0.80, 0.10),
+    new THREE.Vector3(0.16, 0.78, -0.02),
+    new THREE.Vector3(0.25, 0.94, 0.03),
+    new THREE.Vector3(0.36, 0.81, 0.10),
   ]);
   const rightEar = new THREE.Mesh(new THREE.TubeGeometry(rightEarCurve, 12, 0.090, 10, false), mats.sakuraPink);
   const rightTip = new THREE.Mesh(new THREE.SphereGeometry(0.090, 10, 8), mats.sakuraPink);
-  rightTip.position.set(0.36, 0.80, 0.10);
+  rightTip.position.set(0.36, 0.81, 0.10);
   g.add(leftEar, leftTip, rightEar, rightTip);
 
   // 兜帽旁可爱五瓣立体小白花 + 亮黄花蕊
   const flowerGroup = new THREE.Group();
-  flowerGroup.position.set(-0.28, 0.67, 0.22);
+  flowerGroup.position.set(-0.28, 0.69, 0.22);
   for (let p = 0; p < 5; p++) {
     const a = (p / 5) * Math.PI * 2;
     const petal = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), mats.whitePlush);
@@ -446,12 +647,18 @@ function createPinkBunnyFigurine(mats, withHook = true) {
   flowerGroup.add(flowerCore);
   g.add(flowerGroup);
 
-  addAnimeEyes(g, mats, 0.135, 0.45, 0.36, 0.046, mats.eyeBlack, true);
+  addSurfaceEyes(g, mats, faceCenter, [faceRx, faceRy, faceRz], 0.135, 0.015, 0.044, mats.eyeBlack, {
+    lash: false,
+    subtleHighlight: false,
+    scaleX: 0.82,
+    scaleY: 1.24,
+  });
+  const noseDy = -0.038;
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.030, 10, 8), mats.noseYellow);
-  nose.scale.set(1.25, 0.82, 0.75);
-  nose.position.set(0, 0.39, 0.382);
+  nose.scale.set(1.25, 0.82, 0.60);
+  nose.position.set(0, faceCenter[1] + noseDy, faceCenter[2] + surfaceZ(faceRx, faceRy, faceRz, 0, noseDy) + 0.008);
   g.add(nose);
-  addRosyCheeks(g, mats, 0.215, 0.38, 0.35, 0.15);
+  addSurfaceBlush(g, mats, faceCenter, [faceRx, faceRy, faceRz], 0.21, -0.045, 0.135);
 
   const dress = new THREE.Mesh(new THREE.ConeGeometry(0.285, 0.38, 20), mats.sakuraPink);
   dress.position.set(0, 0.04, 0);
@@ -462,7 +669,6 @@ function createPinkBunnyFigurine(mats, withHook = true) {
   hem.rotation.x = Math.PI / 2;
   hem.position.set(0, -0.14, 0);
 
-  // 怀抱一颗饱满亮釉红桃心
   const heartL = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.hotPink);
   heartL.position.set(-0.032, 0.06, 0.235);
   const heartR = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.hotPink);
@@ -480,118 +686,34 @@ function createPinkBunnyFigurine(mats, withHook = true) {
     g.add(paw, foot);
   });
 
-  if (withHook) addGoldenHook(g, mats, 1.12);
+  if (withHook) addGoldenHook(g, mats, 1.14);
   return g;
 }
 
-/** 4. 俏皮甜酷库洛米盲盒玩偶（自然外弯双小丑耳 + 粉红软球 + 经典粉色骷髅徽章 + 蕾丝尖角领 + 甜酷小睫毛） */
-function createKuromiFigurine(mats, withHook = true) {
-  const g = new THREE.Group();
-  g.userData.figurineName = '圣诞酷洛米';
-
-  const hood = new THREE.Mesh(mats.mochiHeadGeo, mats.kuromiBlack);
-  hood.scale.set(1.02, 1.03, 1.04);
-  hood.position.set(0, 0.47, -0.02);
-  g.add(hood);
-
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 16), mats.whitePlush);
-  face.scale.set(1.12, 0.88, 0.74);
-  face.position.set(0, 0.43, 0.175);
-  g.add(face);
-
-  // 标志性外弯优雅俏皮小丑帽耳（CatmullRomCurve3 渐细弯耳 + 亮釉粉毛球）
-  [-1, 1].forEach((side) => {
-    const earCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.16, 0.74, -0.02),
-      new THREE.Vector3(side * 0.30, 0.94, 0.01),
-      new THREE.Vector3(side * 0.44, 1.04, 0.05),
-    ]);
-    const earGeo = new THREE.TubeGeometry(earCurve, 14, 0.11, 10, false);
-    const ep = earGeo.attributes.position;
-    for (let i = 0; i < ep.count; i++) {
-      const y = ep.getY(i);
-      const t = THREE.MathUtils.clamp((y - 0.74) / 0.32, 0, 1);
-      const taper = 1.0 - t * 0.56;
-      const cx = THREE.MathUtils.lerp(side * 0.16, side * 0.44, t);
-      ep.setX(i, cx + (ep.getX(i) - cx) * taper);
-      ep.setZ(i, ep.getZ(i) * taper);
-    }
-    earGeo.computeVertexNormals();
-    const jesterEar = new THREE.Mesh(earGeo, mats.kuromiBlack);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), mats.hotPink);
-    pom.position.set(side * 0.46, 1.06, 0.06);
-    g.add(jesterEar, pom);
-  });
-
-  // 额头经典粉色俏皮小骷髅贴花徽章
-  const skullBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.20), mats.kuromiSkull);
-  skullBadge.position.set(0, 0.69, 0.355);
-  skullBadge.rotation.x = -0.22;
-  g.add(skullBadge);
-
-  // 甜酷微扬小睫毛大眼 + 粉色豆豆鼻 + 柔雾腮红 + 俏皮甜笑
-  addAnimeEyes(g, mats, 0.14, 0.44, 0.365, 0.048, mats.eyeBlack, true);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), mats.hotPink);
-  nose.scale.set(1.22, 0.85, 0.75);
-  nose.position.set(0, 0.385, 0.388);
-  g.add(nose);
-  addRosyCheeks(g, mats, 0.22, 0.375, 0.352, 0.145);
-  addCuteSmile(g, mats.kuromiBlack, 0.345, 0.378, 0.98);
-
-  // 薰衣草紫圣诞蓬蓬裙 + 白绒小丑荷叶领 + 亮粉大蝴蝶结 + 小恶魔尖尾
-  const dress = new THREE.Mesh(new THREE.ConeGeometry(0.285, 0.38, 20), mats.kuromiLavender);
-  dress.position.set(0, 0.04, 0);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.045, 10, 20), mats.whitePlush);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.19, 0);
-  // 领口三颗粉红小圆球点缀
-  [-0.14, 0, 0.14].forEach((px) => {
-    const pBall = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), mats.hotPink);
-    pBall.position.set(px, 0.16, 0.19 + (px === 0 ? 0.03 : -0.02));
-    g.add(pBall);
-  });
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.044, 10, 22), mats.kuromiBlack);
-  hem.rotation.x = Math.PI / 2;
-  hem.position.set(0, -0.14, 0);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.19, 8), mats.kuromiBlack);
-  tail.rotation.x = -Math.PI * 0.42;
-  tail.position.set(0, -0.04, -0.28);
-  g.add(dress, collar, hem, tail);
-
-  [-1, 1].forEach((side) => {
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), mats.whitePlush);
-    paw.position.set(side * 0.22, 0.06, 0.14);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.084, 10, 8), mats.whitePlush);
-    foot.position.set(side * 0.115, -0.195, 0.09);
-    g.add(paw, foot);
-  });
-
-  if (withHook) addGoldenHook(g, mats, 1.06);
-  return g;
-}
-
-/** 5. 软糯布丁狗盲盒玩偶（圆滚滚奶油布丁麻薯脸 + 歪戴巧克力贝雷帽 + 软垂耳 + 圣诞红围巾与金星星） */
+/** 5. 软糯布丁狗 Pompompurin（奶油布丁圆脸 + 巧克力贝雷帽冬青果 + 软垂耳 + 精准贴面豆豆眼与 w 甜笑） */
 function createPompomFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '圣诞布丁狗';
 
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.butterYellow);
-  head.scale.set(1.02, 0.98, 1.02);
-  head.position.set(0, 0.46, 0);
+  const rx = 0.43;
+  const ry = 0.35;
+  const rz = 0.36;
+  const headCenter = [0, 0.47, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.butterYellow);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(head);
 
-  // 软绵绵胖垂耳
   [-1, 1].forEach((side) => {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.148, 14, 12), mats.butterYellow);
-    ear.scale.set(0.76, 1.62, 0.65);
-    ear.position.set(side * 0.42, 0.38, 0.0);
-    ear.rotation.z = side * 0.34;
+    ear.scale.set(0.76, 1.58, 0.65);
+    ear.position.set(side * 0.41, 0.39, 0.0);
+    ear.rotation.z = side * 0.32;
     g.add(ear);
   });
 
-  // 经典微歪巧克力贝雷帽（带小蒂与亮绿冬青叶红浆果）
   const beretGroup = new THREE.Group();
-  beretGroup.position.set(0.02, 0.80, 0);
+  beretGroup.position.set(0.02, 0.81, 0);
   beretGroup.rotation.z = -0.08;
   const beret = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 12), mats.chocoBrown);
   beret.scale.set(1.18, 0.42, 1.12);
@@ -605,32 +727,35 @@ function createPompomFigurine(mats, withHook = true) {
   beretGroup.add(beret, stem, hollyLeaf, hollyBerry);
   g.add(beretGroup);
 
-  addAnimeEyes(g, mats, 0.16, 0.45, 0.36, 0.046, mats.chocoBrown, false);
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.155, -0.01, 0.042, mats.chocoBrown, {
+    lash: false,
+    subtleHighlight: true,
+    scaleX: 0.90,
+    scaleY: 1.15,
+  });
+  const noseDy = -0.055;
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), mats.chocoBrown);
-  nose.scale.set(1.24, 0.84, 0.72);
-  nose.position.set(0, 0.395, 0.39);
+  nose.scale.set(1.24, 0.84, 0.62);
+  nose.position.set(0, headCenter[1] + noseDy, surfaceZ(rx, ry, rz, 0, noseDy) + 0.008);
   g.add(nose);
-  addCuteSmile(g, mats.chocoBrown, 0.35, 0.385, 1.12);
-  addRosyCheeks(g, mats, 0.25, 0.37, 0.34, 0.16);
+  addCuteSmile(g, mats.chocoBrown, 0, headCenter[1] - 0.102, surfaceZ(rx, ry, rz, 0, -0.102) + 0.008, 1.08);
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.245, -0.085, 0.145);
 
-  // 圆胖胖布丁小肚腩 + 圣诞红围巾金铃铛 + 怀抱发光小金星
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.275, 18, 14), mats.butterYellow);
   body.scale.set(1.08, 1.02, 0.98);
   body.position.set(0, 0.03, 0);
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.055, 10, 20), mats.kittyRedPlush);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.054, 10, 20), mats.kittyRedPlush);
   scarf.rotation.x = Math.PI / 2;
   scarf.position.set(0, 0.19, 0);
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), mats.goldTrim);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), mats.goldTrim);
   bell.position.set(0, 0.145, 0.24);
-  const star = createMiniStarProp(mats.goldTrim, 0.90);
-  star.position.set(0, 0.02, 0.275);
-  g.add(body, scarf, bell, star);
+  g.add(body, scarf, bell);
 
   [-1, 1].forEach((side) => {
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), mats.butterYellow);
-    paw.position.set(side * 0.22, 0.06, 0.18);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.086, 10, 8), mats.butterYellow);
+    paw.position.set(side * 0.23, 0.06, 0.14);
     const foot = new THREE.Mesh(new THREE.SphereGeometry(0.090, 10, 8), mats.butterYellow);
-    foot.position.set(side * 0.13, -0.205, 0.10);
+    foot.position.set(side * 0.13, -0.20, 0.09);
     g.add(paw, foot);
   });
 
@@ -638,28 +763,32 @@ function createPompomFigurine(mats, withHook = true) {
   return g;
 }
 
-/** 6. 萌系糖霜姜饼小人（麻薯饼干圆脸 + 奶油波浪糖霜 + 红绿亮釉糖果扣） */
+/** 6. 萌系糖霜姜饼小人 */
 function createGingerbreadFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '萌系姜饼小人';
 
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.gingerBread);
-  head.scale.set(0.92, 0.90, 0.74);
-  head.position.set(0, 0.46, 0);
+  const rx = 0.355;
+  const ry = 0.315;
+  const rz = 0.245;
+  const headCenter = [0, 0.46, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.gingerBread);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(head);
 
   for (let i = -2; i <= 2; i++) {
-    const icing = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.whitePlush);
-    icing.position.set(i * 0.085, 0.71 - Math.abs(i) * 0.026, 0.12);
+    const icing = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 8), mats.whitePlush);
+    icing.position.set(i * 0.085, 0.72 - Math.abs(i) * 0.026, 0.11);
     g.add(icing);
   }
 
-  addAnimeEyes(g, mats, 0.135, 0.47, 0.26, 0.044);
-  addRosyCheeks(g, mats, 0.215, 0.39, 0.245, 0.145);
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.125, 0.015, 0.042, mats.eyeBlack);
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.20, -0.065, 0.13);
 
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.017, 8, 16, Math.PI), mats.whitePlush);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.070, 0.016, 8, 16, Math.PI), mats.whitePlush);
   smile.rotation.z = Math.PI;
-  smile.position.set(0, 0.405, 0.268);
+  smile.position.set(0, headCenter[1] - 0.055, surfaceZ(rx, ry, rz, 0, -0.055) + 0.008);
   g.add(smile);
 
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.22, 10, 14), mats.gingerBread);
@@ -689,24 +818,28 @@ function createGingerbreadFigurine(mats, withHook = true) {
   return g;
 }
 
-/** 7. 盲盒微笑小雪人（圆糯双雪球 + 亮釉胡萝卜鼻 + 红绒围巾手套 + 歪戴冬青礼帽） */
+/** 7. 盲盒微笑小雪人 */
 function createSnowmanFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '微笑小雪人';
 
   const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 16), mats.whitePlush);
   bottom.position.set(0, 0.01, 0);
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.whitePlush);
-  head.scale.set(0.76, 0.78, 0.82);
-  head.position.set(0, 0.45, 0);
+  const rx = 0.27;
+  const ry = 0.255;
+  const rz = 0.265;
+  const headCenter = [0, 0.45, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.whitePlush);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(bottom, head);
 
-  addAnimeEyes(g, mats, 0.115, 0.47, 0.275, 0.040);
-  addRosyCheeks(g, mats, 0.185, 0.41, 0.26, 0.135);
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.10, 0.025, 0.036, mats.eyeBlack);
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.165, -0.035, 0.115);
 
   const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.165, 10), mats.carrotOrange);
   carrot.rotation.x = Math.PI / 2;
-  carrot.position.set(0, 0.425, 0.34);
+  carrot.position.set(0, 0.425, 0.32);
   g.add(carrot);
 
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.054, 10, 20), mats.kittyRedPlush);
@@ -724,7 +857,7 @@ function createSnowmanFigurine(mats, withHook = true) {
   });
 
   const hatGroup = new THREE.Group();
-  hatGroup.position.set(0, 0.70, 0);
+  hatGroup.position.set(0, 0.69, 0);
   hatGroup.rotation.z = -0.14;
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.040, 16), mats.hatDark);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.23, 16), mats.hatDark);
@@ -736,49 +869,53 @@ function createSnowmanFigurine(mats, withHook = true) {
   hatGroup.add(brim, crown, band, berry);
   g.add(hatGroup);
 
-  if (withHook) addGoldenHook(g, mats, 0.98);
+  if (withHook) addGoldenHook(g, mats, 0.96);
   return g;
 }
 
-/** 8. 植绒圣诞帽泰迪小熊（焦糖绒毛麻薯脸 + 奶油吻部甜笑 + 圣诞红帽绿围巾 + 迷你星钻） */
+/** 8. 植绒圣诞帽泰迪小熊 */
 function createSantaBearFigurine(mats, withHook = true) {
   const g = new THREE.Group();
   g.userData.figurineName = '圣诞帽小熊';
 
-  const head = new THREE.Mesh(mats.mochiHeadGeo, mats.caramelBear);
-  head.scale.set(0.96, 0.96, 0.98);
-  head.position.set(0, 0.46, 0);
+  const rx = 0.375;
+  const ry = 0.34;
+  const rz = 0.345;
+  const headCenter = [0, 0.46, 0];
+  const head = new THREE.Mesh(mats.unitSphere, mats.caramelBear);
+  head.scale.set(rx, ry, rz);
+  head.position.set(...headCenter);
   g.add(head);
 
   [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.128, 14, 10), mats.caramelBear);
-    ear.position.set(side * 0.28, 0.73, -0.02);
-    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), mats.creamPlush);
-    inner.position.set(side * 0.28, 0.73, 0.062);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), mats.caramelBear);
+    ear.position.set(side * 0.28, 0.72, -0.02);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), mats.creamPlush);
+    inner.position.set(side * 0.28, 0.72, 0.060);
     g.add(ear, inner);
   });
 
   const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), mats.creamPlush);
-  muzzle.scale.set(1.24, 0.90, 0.82);
-  muzzle.position.set(0, 0.39, 0.305);
+  muzzle.scale.set(1.24, 0.90, 0.80);
+  muzzle.position.set(0, 0.39, 0.295);
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), mats.eyeBlack);
-  nose.scale.set(1.24, 0.84, 0.78);
-  nose.position.set(0, 0.43, 0.395);
+  nose.scale.set(1.24, 0.84, 0.72);
+  nose.position.set(0, 0.43, 0.39);
   g.add(muzzle, nose);
-  addCuteSmile(g, mats.chocoBrown, 0.365, 0.395, 1.0);
+  addCuteSmile(g, mats.chocoBrown, 0, 0.365, 0.392, 0.96);
 
-  addAnimeEyes(g, mats, 0.148, 0.49, 0.33, 0.048);
-  addRosyCheeks(g, mats, 0.245, 0.395, 0.32, 0.155);
+  addSurfaceEyes(g, mats, headCenter, [rx, ry, rz], 0.142, 0.032, 0.044, mats.eyeBlack);
+  addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.23, -0.055, 0.135);
 
   const hat = new THREE.Group();
-  hat.position.set(0.06, 0.77, 0);
+  hat.position.set(0.06, 0.76, 0);
   hat.rotation.z = -0.22;
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.30, 14), mats.kittyRedPlush);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.175, 0.29, 14), mats.kittyRedPlush);
   cone.position.y = 0.12;
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.046, 10, 18), mats.whitePlush);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.044, 10, 18), mats.whitePlush);
   brim.rotation.x = Math.PI / 2;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 10), mats.whitePlush);
-  pom.position.set(0, 0.285, 0);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), mats.whitePlush);
+  pom.position.set(0, 0.275, 0);
   hat.add(cone, brim, pom);
   g.add(hat);
 
@@ -801,7 +938,7 @@ function createSantaBearFigurine(mats, withHook = true) {
     g.add(paw, foot);
   });
 
-  if (withHook) addGoldenHook(g, mats, 1.02);
+  if (withHook) addGoldenHook(g, mats, 1.00);
   return g;
 }
 
@@ -813,7 +950,7 @@ function addGoldenHook(group, mats, yTop) {
 }
 
 /**
- * 将盲盒潮玩级萌系 Kitty 猫与三丽鸥风圣诞玩偶挂载到圣诞树枝与树底前排雪地上
+ * 将高还原三丽鸥盲盒风圣诞玩偶挂载到圣诞树枝与树底前排雪地上
  */
 export function buildCuteFigurines(scene, treeGroup) {
   const mats = createSharedMaterials();
