@@ -2215,10 +2215,41 @@ body.gate-active #ignition-progress-wrap {
    雪地掉落大相框：预览与上传照片弹窗
    ===================================================================== */
 .ground-frame-modal {
+  position: relative;
   max-width: 520px;
   width: min(92vw, 520px);
-  padding: 26px 24px 22px;
+  padding: 20px 24px 22px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(18, 25, 50, 0.94) 0%, rgba(10, 15, 32, 0.96) 100%);
+  border: 1.5px solid rgba(255, 214, 140, 0.38);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+}
+
+.ground-frame-modal .modal-close-btn {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 224, 168, 0.38);
+  color: #fff4df;
+  font-size: 20px;
+}
+
+.ground-frame-modal .modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: scale(1.08);
+}
+
+#input-ground-frame-file {
+  display: none;
 }
 
 .ground-frame-badge {
@@ -2287,6 +2318,7 @@ body.gate-active #ignition-progress-wrap {
 }
 
 .ground-frame-caption-row {
+  width: 100%;
   margin-bottom: 10px;
 }
 
