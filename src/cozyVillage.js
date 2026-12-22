@@ -272,6 +272,19 @@ function createSleighAndReindeer(mats) {
   });
 
   deer.add(neck, scarf, head, muzzle, redNose);
+
+  // 为雪橇驯鹿添加宽裕透明点击热区，支持点击摸摸互动冒爱心
+  const deerHit = new THREE.Mesh(
+    new THREE.SphereGeometry(0.92, 10, 8),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  deerHit.position.set(0.25, 0.72, 0);
+  deer.add(deerHit);
+  deer.userData.isReindeer = true;
+  deer.userData.reindeerName = '红鼻驯鹿·鲁道夫';
+  deer.userData.petUntil = 0;
+  deer.userData.petCount = 0;
+
   sceneGroup.add(deer);
 
   // 金色缰绳连接驯鹿与雪橇
@@ -287,6 +300,176 @@ function createSleighAndReindeer(mats) {
   sceneGroup.add(rein);
 
   return { group: sceneGroup, deer };
+}
+
+/** 创建可四腿迈步行走的可爱圣诞麋鹿（用于三座童话小屋周边雪地悠闲漫步） */
+function createWalkingReindeer(mats, { scale = 1.0, scarfMat = null, redNose = true } = {}) {
+  const g = new THREE.Group();
+  g.rotation.order = 'YXZ';
+
+  // 圆润焦糖身躯 + 奶油肚皮 + 翘起小尾巴（朝向 +Z 行走方向）
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.48, 10, 14), mats.deerCaramel);
+  body.rotation.x = Math.PI * 0.5;
+  body.position.set(0, 0.50, 0);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), mats.creamFur);
+  belly.scale.set(0.88, 0.78, 1.42);
+  belly.position.set(0, 0.44, 0);
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0.58, -0.40);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mats.creamFur);
+  tail.position.set(0, 0.02, -0.05);
+  tailPivot.add(tail);
+  g.add(body, belly, tailPivot);
+
+  // 四条独立铰接可迈步行走的小腿（带小蹄子）
+  const makeLeg = (x, z) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.40, z);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.36, 8), mats.deerCaramel);
+    leg.position.y = -0.18;
+    const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 0.07, 8), mats.wood);
+    hoof.position.y = -0.36;
+    pivot.add(leg, hoof);
+    g.add(pivot);
+    return pivot;
+  };
+  const legFL = makeLeg(-0.13, 0.24);
+  const legFR = makeLeg(0.13, 0.24);
+  const legBL = makeLeg(-0.13, -0.22);
+  const legBR = makeLeg(0.13, -0.22);
+
+  // 颈部 + 喜庆围巾与小金铃铛 + 可抬头低头的萌鹿头
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.62, 0.32);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.145, 0.30, 10), mats.deerCaramel);
+  neck.position.set(0, 0.12, 0.04);
+  neck.rotation.x = 0.22;
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.045, 8, 18), scarfMat || mats.berryRed);
+  scarf.rotation.x = Math.PI * 0.5;
+  scarf.position.set(0, 0.06, 0.03);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), mats.gold);
+  bell.position.set(0, 0.01, 0.18);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), mats.deerCaramel);
+  head.scale.set(0.92, 0.94, 1.18);
+  head.position.set(0, 0.30, 0.12);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mats.creamFur);
+  muzzle.position.set(0, 0.27, 0.34);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), redNose ? mats.rudolphNose : mats.eyeBlack);
+  nose.position.set(0, 0.29, 0.44);
+
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), mats.eyeBlack);
+    eye.position.set(side * 0.135, 0.36, 0.25);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), mats.snowCream);
+    hl.position.set(side * 0.15, 0.38, 0.275);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), mats.sakura);
+    cheek.scale.set(0.75, 0.72, 1.1);
+    cheek.position.set(side * 0.165, 0.28, 0.24);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mats.deerCaramel);
+    ear.scale.set(1.25, 0.5, 0.62);
+    ear.position.set(side * 0.21, 0.44, 0.02);
+    const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.030, 0.34, 8), mats.wood);
+    antler.position.set(side * 0.11, 0.62, 0.08);
+    antler.rotation.z = -side * 0.30;
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.16, 6), mats.wood);
+    twig.position.set(side * 0.18, 0.66, 0.12);
+    twig.rotation.set(0.35, 0, -side * 0.65);
+    headPivot.add(eye, hl, cheek, ear, antler, twig);
+  });
+
+  headPivot.add(neck, scarf, bell, head, muzzle, nose);
+  g.add(headPivot);
+
+  // 宽裕透明点击热区，漫步中轻轻一点即可摸摸互动并弹出爱心回馈
+  const hitSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 10, 8),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  hitSphere.position.set(0, 0.66, 0.12);
+  g.add(hitSphere);
+
+  g.scale.setScalar(scale);
+  g.userData.isReindeer = true;
+  g.userData.petUntil = 0;
+  g.userData.petCount = 0;
+
+  return { group: g, legs: [legFL, legFR, legBL, legBR], headPivot, tailPivot };
+}
+
+/** 创建喜庆圣诞丝带礼盒（带十字缎带与顶部蝴蝶结） */
+function createFestiveGiftBox(w, h, d, boxMat, ribbonMat) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+  box.position.y = h * 0.5;
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, d * 0.18), ribbonMat);
+  r1.position.y = h * 0.5;
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.18, h + 0.02, d + 0.02), ribbonMat);
+  r2.position.y = h * 0.5;
+  const bowL = new THREE.Mesh(new THREE.TorusGeometry(w * 0.16, w * 0.045, 6, 12), ribbonMat);
+  bowL.position.set(-w * 0.14, h + w * 0.08, 0);
+  bowL.rotation.z = 0.45;
+  const bowR = new THREE.Mesh(new THREE.TorusGeometry(w * 0.16, w * 0.045, 6, 12), ribbonMat);
+  bowR.position.set(w * 0.14, h + w * 0.08, 0);
+  bowR.rotation.z = -0.45;
+  g.add(box, r1, r2, bowL, bowR);
+  return g;
+}
+
+/** 创建喜庆迎宾圣诞小雪人（红帽、绿围巾、胡萝卜鼻与手提暖光小灯笼） */
+function createFestiveSnowman(mats) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), mats.snowCream);
+  base.position.y = 0.36;
+  const mid = new THREE.Mesh(new THREE.SphereGeometry(0.30, 16, 12), mats.snowCream);
+  mid.position.y = 0.86;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), mats.snowCream);
+  head.position.y = 1.28;
+
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.055, 8, 18), mats.berryRed);
+  scarf.rotation.x = Math.PI * 0.5;
+  scarf.position.y = 1.09;
+  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.04), mats.berryRed);
+  scarfTail.position.set(0.18, 0.94, 0.14);
+  scarfTail.rotation.z = -0.28;
+
+  const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.20, 8), mats.gold);
+  carrot.rotation.x = Math.PI * 0.5;
+  carrot.position.set(0, 1.27, 0.26);
+
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mats.eyeBlack);
+    eye.position.set(side * 0.075, 1.33, 0.20);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.44, 6), mats.wood);
+    arm.position.set(side * 0.36, 0.92, 0.04);
+    arm.rotation.z = -side * 1.05;
+    g.add(eye, arm);
+  });
+  [0.74, 0.88, 0.99].forEach((by) => {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), mats.berryRed);
+    btn.position.set(0, by, 0.29);
+    g.add(btn);
+  });
+
+  // 圣诞红绒帽
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.048, 8, 18), mats.snowCream);
+  brim.rotation.x = Math.PI * 0.5;
+  brim.position.y = 1.44;
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.38, 12), mats.berryRed);
+  hat.position.set(0.04, 1.62, -0.02);
+  hat.rotation.z = -0.24;
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.056, 8, 8), mats.snowCream);
+  pom.position.set(0.13, 1.79, -0.04);
+
+  // 手提喜庆暖光小红灯笼
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), mats.warmWindow);
+  lantern.position.set(0.54, 0.88, 0.12);
+  const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.08, 8), mats.berryRed);
+  lanternCap.position.set(0.54, 0.98, 0.12);
+
+  g.add(base, mid, head, scarf, scarfTail, carrot, brim, hat, pom, lantern, lanternCap);
+  return g;
 }
 
 /**
@@ -310,16 +493,24 @@ export function buildCozyVillage(scene, sharedUniforms) {
     eyeBlack: new THREE.MeshStandardMaterial({ color: 0x161218, roughness: 0.14 }),
   };
 
-  // 1. 3 座错落环绕的温馨童话姜饼小屋 + 烟囱暖烟列表（左前屋顶烟囱为圣诞老人爬烟囱送礼物专属舞台）
+  // 1. 3 座错落分布且全部清晰可见的温馨童话姜饼小屋（三座屋顶烟囱都将配备圣诞老人！）
   const cottageSpecs = [
     { pos: [-10.2, 0.05, -4.4], rotY: 0.68, scale: 1.12, wall: 0xf2c998, roof: 0xb82e3c },
     { pos: [10.6, 0.05, -4.6], rotY: -0.72, scale: 1.08, wall: 0xffd6dc, roof: 0x9b2d42 },
-    { pos: [0.4, 0.10, -13.2], rotY: 0.02, scale: 1.16, wall: 0xe8b57c, roof: 0x1f6246 },
+    { pos: [-7.6, 0.08, -11.6], rotY: 0.34, scale: 1.06, wall: 0xe8b57c, roof: 0x1f6246 },
   ];
 
   const chimneyTips = [];
+  const eaveBulbMat = new THREE.MeshBasicMaterial({ color: 0xffdc85 });
+  const eaveBulbGeo = new THREE.SphereGeometry(0.052, 6, 6);
   cottageSpecs.forEach((spec) => {
     const { house, chimneyOffset } = createCozyCottage(spec.wall, spec.roof, mats);
+    // 给每座童话小屋前屋檐挂上暖金圣诞冰柱小灯串，增强温馨喜庆感
+    for (let li = -4; li <= 4; li++) {
+      const bulb = new THREE.Mesh(eaveBulbGeo, eaveBulbMat);
+      bulb.position.set(li * 0.28, 1.84 - (li % 2 === 0 ? 0.06 : 0.14), 1.38);
+      house.add(bulb);
+    }
     house.position.set(...spec.pos);
     house.rotation.y = spec.rotY;
     house.scale.setScalar(spec.scale);
@@ -330,11 +521,143 @@ export function buildCozyVillage(scene, sharedUniforms) {
     chimneyTips.push(worldTip);
 
     // 小屋门前柔和暖黄微光池（低消耗单点光）
-    const hLight = new THREE.PointLight(0xffb454, 4.2, 9.5, 1.5);
+    const hLight = new THREE.PointLight(0xffb454, 4.4, 10.5, 1.5);
     const frontOff = new THREE.Vector3(0, 1.4, 2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), spec.rotY);
     hLight.position.copy(house.position).add(frontOff);
     villageGroup.add(hLight);
+
+    // 每座小屋门前两侧堆放喜庆红金丝带圣诞礼盒
+    const porchGift1 = createFestiveGiftBox(0.46, 0.42, 0.46, mats.berryRed, mats.gold);
+    const porchGift2 = createFestiveGiftBox(0.36, 0.34, 0.36, mats.holly, mats.gold);
+    const gOff1 = new THREE.Vector3(-1.35, 0.02, 1.65).applyAxisAngle(new THREE.Vector3(0, 1, 0), spec.rotY);
+    const gOff2 = new THREE.Vector3(1.25, 0.02, 1.72).applyAxisAngle(new THREE.Vector3(0, 1, 0), spec.rotY);
+    porchGift1.position.copy(house.position).add(gOff1);
+    porchGift1.rotation.y = spec.rotY + 0.3;
+    porchGift2.position.copy(house.position).add(gOff2);
+    porchGift2.rotation.y = spec.rotY - 0.4;
+    villageGroup.add(porchGift1, porchGift2);
   });
+
+  // 1B. 三座童话小屋周边雪地漫步的 5 只可爱圣诞麋鹿（支持点击摸摸回馈漂浮爱心 + 开心蹭蹭摇尾！）
+  const walkingReindeerSpecs = [
+    { name: '雪原小麋鹿·糖糖', cx: -10.0, cz: -1.4, rx: 2.3, rz: 1.5, speed: 0.36, phase: 0.2,  scale: 0.96, scarf: mats.berryRed, redNose: true },
+    { name: '雪原小麋鹿·团团', cx: -12.6, cz: -5.4, rx: 1.8, rz: 2.2, speed: 0.42, phase: 2.4,  scale: 0.72, scarf: mats.holly,    redNose: false },
+    { name: '雪原小麋鹿·暖暖', cx: 10.2,  cz: -1.5, rx: 2.2, rz: 1.4, speed: -0.34, phase: 1.1, scale: 0.95, scarf: mats.holly,    redNose: true },
+    { name: '雪原小麋鹿·果果', cx: 12.8,  cz: -5.8, rx: 1.7, rz: 2.1, speed: -0.40, phase: 4.1, scale: 0.74, scarf: mats.gold,     redNose: false },
+    { name: '雪原小麋鹿·星宝', cx: -6.4,  cz: -8.6, rx: 2.4, rz: 1.3, speed: 0.32, phase: 3.3,  scale: 0.90, scarf: mats.berryRed, redNose: true },
+  ];
+  const walkingReindeer = walkingReindeerSpecs.map((spec, idx) => {
+    const rig = createWalkingReindeer(mats, { scale: spec.scale, scarfMat: spec.scarf, redNose: spec.redNose });
+    rig.group.userData.reindeerName = spec.name;
+    villageGroup.add(rig.group);
+    return { ...rig, ...spec, idx, walkAngle: spec.phase, nextHeartAt: 0 };
+  });
+
+  // 1C. 点击摸摸麋鹿时的 3D 发光漂浮爱心气泡池（三种柔粉/玫红/珊瑚爱心纹理 + 轻盈摇曳飘升）
+  const makeHeartTexture = (fillA, fillB, glowRgba) => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const rg = ctx.createRadialGradient(64, 66, 8, 64, 66, 58);
+    rg.addColorStop(0, glowRgba);
+    rg.addColorStop(1, 'rgba(255, 110, 160, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(64, 66, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hg = ctx.createLinearGradient(28, 28, 100, 108);
+    hg.addColorStop(0, fillA);
+    hg.addColorStop(1, fillB);
+    ctx.fillStyle = hg;
+    ctx.strokeStyle = 'rgba(255, 245, 250, 0.92)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(64, 102);
+    ctx.bezierCurveTo(22, 76, 20, 38, 42, 30);
+    ctx.bezierCurveTo(54, 26, 61, 35, 64, 43);
+    ctx.bezierCurveTo(67, 35, 74, 26, 86, 30);
+    ctx.bezierCurveTo(108, 38, 106, 76, 64, 102);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 可爱果冻高光点
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(45, 48, 8, 5, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const heartTextures = [
+    makeHeartTexture('#ff85b3', '#ff3b77', 'rgba(255, 110, 168, 0.52)'),
+    makeHeartTexture('#ff5e8e', '#e81c52', 'rgba(255, 72, 128, 0.50)'),
+    makeHeartTexture('#ffb3d1', '#ff6fa0', 'rgba(255, 150, 195, 0.48)'),
+  ];
+  const heartPool = [];
+  for (let i = 0; i < 48; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: heartTextures[i % heartTextures.length],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.visible = false;
+    villageGroup.add(sp);
+    heartPool.push({
+      sprite: sp,
+      mat,
+      life: 0,
+      maxLife: 1.5,
+      baseX: 0,
+      baseZ: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      swayPhase: 0,
+      swayAmp: 0.2,
+      baseScale: 0.5,
+    });
+  }
+  let heartCursor = 0;
+  const tmpHeartWorld = new THREE.Vector3();
+
+  const spawnPetHearts = (worldPos, count = 12) => {
+    for (let i = 0; i < count; i++) {
+      const h = heartPool[heartCursor];
+      heartCursor = (heartCursor + 1) % heartPool.length;
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const spread = 0.16 + Math.random() * 0.42;
+      h.baseX = worldPos.x + Math.cos(ang) * spread;
+      h.baseZ = worldPos.z + Math.sin(ang) * spread;
+      h.sprite.position.set(h.baseX, worldPos.y + Math.random() * 0.25, h.baseZ);
+      h.vx = Math.cos(ang) * (0.28 + Math.random() * 0.45);
+      h.vy = 0.95 + Math.random() * 0.85;
+      h.vz = Math.sin(ang) * (0.28 + Math.random() * 0.45);
+      h.maxLife = 1.25 + Math.random() * 0.75;
+      h.life = h.maxLife;
+      h.swayPhase = Math.random() * Math.PI * 2;
+      h.swayAmp = 0.14 + Math.random() * 0.16;
+      h.baseScale = 0.42 + Math.random() * 0.34;
+      h.sprite.visible = true;
+      h.mat.opacity = 1;
+    }
+  };
+
+  let sleighNextHeartAt = 0;
+  const petReindeer = (reindeerRoot, elapsed) => {
+    if (!reindeerRoot) return;
+    reindeerRoot.userData.petUntil = elapsed + 2.8;
+    reindeerRoot.userData.petCount = (reindeerRoot.userData.petCount || 0) + 1;
+    reindeerRoot.updateMatrixWorld(true);
+    reindeerRoot.getWorldPosition(tmpHeartWorld);
+    tmpHeartWorld.y += 1.05;
+    spawnPetHearts(tmpHeartWorld, 13);
+  };
 
   // 烟囱袅袅升起的卡通小白烟球（每根烟囱 6 朵软绵绵白烟循环飘起）
   const smokeGeo = new THREE.SphereGeometry(0.20, 10, 8);
@@ -409,6 +732,90 @@ export function buildCozyVillage(scene, sharedUniforms) {
   festoonMesh.instanceMatrix.needsUpdate = true;
   festoonMesh.instanceColor.needsUpdate = true;
   villageGroup.add(festoonMesh);
+
+  // 2B. 悬链上挂满喜庆三色圣诞三角彩旗（红 / 翡翠绿 / 鎏金）+ 4 盏维多利亚街灯柱挂冬青花环与小红灯笼！
+  const flagShape = new THREE.Shape();
+  flagShape.moveTo(-0.18, 0);
+  flagShape.lineTo(0.18, 0);
+  flagShape.lineTo(0, -0.34);
+  flagShape.closePath();
+  const flagGeo = new THREE.ShapeGeometry(flagShape);
+  const flagMats = [
+    new THREE.MeshStandardMaterial({ color: 0xe61e3c, emissive: 0x520814, emissiveIntensity: 0.42, roughness: 0.48, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x1ea84c, emissive: 0x083818, emissiveIntensity: 0.36, roughness: 0.5, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0xf6c445, emissive: 0x623e08, emissiveIntensity: 0.45, roughness: 0.32, side: THREE.DoubleSide }),
+  ];
+  const festiveFlags = [];
+  for (let i = 0; i < lampTops.length; i++) {
+    const p0 = lampTops[i];
+    const p1 = lampTops[(i + 1) % lampTops.length];
+    const mid = p0.clone().add(p1).multiplyScalar(0.5);
+    mid.normalize().multiplyScalar(lampRadius * 0.96);
+    mid.y = 3.55;
+    const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
+    const flagSteps = 13;
+    for (let f = 1; f < flagSteps; f++) {
+      const t = f / flagSteps;
+      const pt = curve.getPoint(t);
+      const tang = curve.getTangent(t);
+      const flag = new THREE.Mesh(flagGeo, flagMats[(i * 5 + f) % flagMats.length]);
+      flag.position.copy(pt);
+      flag.position.y -= 0.02;
+      flag.rotation.y = Math.atan2(tang.x, tang.z) + Math.PI * 0.5;
+      villageGroup.add(flag);
+      festiveFlags.push({ mesh: flag, phase: i * 1.7 + f * 0.55 });
+    }
+
+    // 街灯柱上挂冬青圣诞花环 + 红色蝴蝶结 + 双侧发光小红灯笼
+    const postPos = new THREE.Vector3(p0.x, 3.35, p0.z);
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.075, 8, 18), mats.holly);
+    wreath.position.copy(postPos);
+    wreath.lookAt(0, 3.35, 0);
+    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mats.berryRed);
+    bow.scale.set(1.5, 0.85, 0.7);
+    bow.position.copy(postPos).add(new THREE.Vector3(0, 0.28, 0));
+    villageGroup.add(wreath, bow);
+
+    const redLantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff5a3c })
+    );
+    redLantern.scale.set(0.88, 1.18, 0.88);
+    redLantern.position.set(p0.x * 0.95, 4.18, p0.z * 0.95);
+    villageGroup.add(redLantern);
+  }
+
+  // 2C. 圣诞树底座四周喜庆礼盒堆 + 广场两侧红帽迎宾小雪人（节日氛围感拉满！）
+  const treeGiftSpecs = [
+    { pos: [-3.55, 0.02, 2.25], w: 0.62, h: 0.52, d: 0.58, bm: mats.berryRed, rm: mats.gold, ry: 0.4 },
+    { pos: [-3.15, 0.02, 2.75], w: 0.44, h: 0.38, d: 0.44, bm: mats.holly,    rm: mats.gold, ry: -0.3 },
+    { pos: [-3.35, 0.52, 2.40], w: 0.36, h: 0.32, d: 0.36, bm: mats.gold,     rm: mats.berryRed, ry: 0.8 },
+    { pos: [3.45,  0.02, 2.45], w: 0.60, h: 0.50, d: 0.56, bm: mats.berryRed, rm: mats.gold, ry: -0.5 },
+    { pos: [3.90,  0.02, 2.05], w: 0.46, h: 0.40, d: 0.46, bm: mats.sakura,   rm: mats.gold, ry: 0.6 },
+    { pos: [3.62,  0.50, 2.35], w: 0.34, h: 0.30, d: 0.34, bm: mats.holly,    rm: mats.berryRed, ry: -0.2 },
+    { pos: [-1.15, 0.02, 3.62], w: 0.52, h: 0.42, d: 0.50, bm: mats.gold,     rm: mats.berryRed, ry: 0.25 },
+    { pos: [1.18,  0.02, 3.60], w: 0.54, h: 0.44, d: 0.52, bm: mats.berryRed, rm: mats.gold, ry: -0.35 },
+    { pos: [0.0,   0.02, 3.78], w: 0.48, h: 0.38, d: 0.46, bm: mats.holly,    rm: mats.gold, ry: 0.1 },
+    { pos: [-4.10, 0.02, -0.85], w: 0.58, h: 0.48, d: 0.54, bm: mats.berryRed, rm: mats.gold, ry: 0.9 },
+    { pos: [4.15,  0.02, -1.05], w: 0.56, h: 0.46, d: 0.52, bm: mats.holly,    rm: mats.gold, ry: -0.8 },
+  ];
+  treeGiftSpecs.forEach((gs) => {
+    const gift = createFestiveGiftBox(gs.w, gs.h, gs.d, gs.bm, gs.rm);
+    gift.position.set(...gs.pos);
+    gift.rotation.y = gs.ry;
+    villageGroup.add(gift);
+  });
+
+  // 左右两侧喜庆迎宾小雪人
+  const snowmanL = createFestiveSnowman(mats);
+  snowmanL.position.set(-6.95, 0.02, 2.85);
+  snowmanL.rotation.y = 0.72;
+  snowmanL.scale.setScalar(1.02);
+  const snowmanR = createFestiveSnowman(mats);
+  snowmanR.position.set(7.10, 0.02, 2.65);
+  snowmanR.rotation.y = -0.78;
+  snowmanR.scale.setScalar(0.98);
+  villageGroup.add(snowmanL, snowmanR);
 
   // 3. 广场树池边 12 盏暖橘色童话小灯桩（让树底雪地和凯蒂猫周围泛着温柔暖光！）
   const bollardCount = 12;
@@ -680,15 +1087,19 @@ export function buildCozyVillage(scene, sharedUniforms) {
 
   scene.add(villageGroup);
 
+  const reindeerGroups = [sleighRig.deer, ...walkingReindeer.map((rd) => rd.group)];
+
   return {
     villageGroup,
     chimneyTips,
     sleighEnvelopeMeshes: [envHit, envBadge],
     benchAlbumMeshes: [albumHit, albumBadge],
+    reindeerGroups,
+    petReindeer,
     smokePuffs,
     deer: sleighRig.deer,
     festoonMesh,
-    update(elapsed) {
+    update(elapsed, dt = 0.016) {
       // 卡通烟囱暖白烟袅袅升起、柔和膨胀消散
       for (const s of smokePuffs) {
         const life = (elapsed * 0.22 + s.phase) % 1.0;
@@ -702,11 +1113,111 @@ export function buildCozyVillage(scene, sharedUniforms) {
         s.mat.opacity = Math.sin(life * Math.PI) * 0.42;
       }
 
-      // 红鼻子小驯鹿轻快微微点头晃脑
+      // 红鼻子小驯鹿轻快点头晃脑（被摸摸时开心蹦跳并持续冒小爱心！）
       if (sleighRig.deer) {
-        sleighRig.deer.position.y = Math.sin(elapsed * 2.2) * 0.025;
-        sleighRig.deer.rotation.z = Math.sin(elapsed * 1.6) * 0.03;
+        const petRem = (sleighRig.deer.userData.petUntil || 0) - elapsed;
+        if (petRem > 0) {
+          const joy = Math.min(1, petRem / 0.6);
+          sleighRig.deer.position.y = Math.abs(Math.sin(elapsed * 11.5)) * 0.18 * joy;
+          sleighRig.deer.rotation.z = Math.sin(elapsed * 10.5) * 0.10 * joy;
+          sleighRig.deer.rotation.y = Math.sin(elapsed * 7.2) * 0.12 * joy;
+          if (elapsed > sleighNextHeartAt) {
+            sleighNextHeartAt = elapsed + 0.36;
+            sleighRig.deer.getWorldPosition(tmpHeartWorld);
+            tmpHeartWorld.y += 1.05;
+            spawnPetHearts(tmpHeartWorld, 2);
+          }
+        } else {
+          sleighRig.deer.position.y = Math.sin(elapsed * 2.2) * 0.025;
+          sleighRig.deer.rotation.z = Math.sin(elapsed * 1.6) * 0.03;
+          sleighRig.deer.rotation.y = 0;
+        }
       }
+
+      // 5 只小屋周边漫步麋鹿（被摸摸时减速享受抚摸、开心点头蹭手、飞快摇尾巴并冒出漂浮爱心！）
+      for (const rd of walkingReindeer) {
+        const petRem = (rd.group.userData.petUntil || 0) - elapsed;
+        const isPetted = petRem > 0;
+        // 被摸摸时放慢步伐原地享受互动
+        const speedMul = isPetted ? 0.18 : 1.0;
+        rd.walkAngle += dt * rd.speed * speedMul;
+
+        const th = rd.walkAngle;
+        const thNext = th + (rd.speed >= 0 ? 0.06 : -0.06);
+        const cx = rd.cx + Math.cos(th) * rd.rx;
+        const cz = rd.cz + Math.sin(th) * rd.rz;
+        const nx = rd.cx + Math.cos(thNext) * rd.rx;
+        const nz = rd.cz + Math.sin(thNext) * rd.rz;
+
+        const stride = Math.sin(elapsed * (isPetted ? 8.8 : 5.2) + rd.idx * 1.4);
+        const petHop = isPetted ? Math.abs(Math.sin(elapsed * 11.0 + rd.idx)) * 0.15 * Math.min(1, petRem / 0.5) : 0;
+        const hop = Math.abs(stride) * 0.035 + petHop;
+        rd.group.position.set(cx, 0.04 + hop, cz);
+        rd.group.rotation.set(0, Math.atan2(nx - cx, nz - cz), 0);
+
+        // 四条腿对角交替迈步
+        const legAmp = isPetted ? 0.22 : 0.42;
+        rd.legs[0].rotation.x = stride * legAmp;
+        rd.legs[3].rotation.x = stride * legAmp;
+        rd.legs[1].rotation.x = -stride * legAmp;
+        rd.legs[2].rotation.x = -stride * legAmp;
+
+        if (isPetted) {
+          // 开心蹭手点头 + 撒娇晃脑 + 高频摇尾
+          rd.headPivot.rotation.x = 0.12 + Math.sin(elapsed * 12.0) * 0.22;
+          rd.headPivot.rotation.y = Math.sin(elapsed * 6.5) * 0.28;
+          rd.tailPivot.rotation.y = Math.sin(elapsed * 22.0 + rd.idx) * 0.58;
+          if (elapsed > rd.nextHeartAt) {
+            rd.nextHeartAt = elapsed + 0.34;
+            rd.group.getWorldPosition(tmpHeartWorld);
+            tmpHeartWorld.y += 1.05 * rd.scale;
+            spawnPetHearts(tmpHeartWorld, 2);
+          }
+        } else {
+          rd.headPivot.rotation.x = Math.sin(elapsed * 1.6 + rd.idx * 2.1) * 0.14;
+          rd.headPivot.rotation.y = Math.sin(elapsed * 0.9 + rd.idx) * 0.16;
+          rd.tailPivot.rotation.y = Math.sin(elapsed * 7.5 + rd.idx) * 0.25;
+        }
+      }
+
+      // 更新摸摸麋鹿弹出的 3D 发光漂浮爱心
+      for (const h of heartPool) {
+        if (h.life <= 0) continue;
+        h.life -= dt;
+        if (h.life <= 0) {
+          h.sprite.visible = false;
+          h.mat.opacity = 0;
+          continue;
+        }
+        const progress = 1.0 - h.life / h.maxLife;
+        h.baseX += h.vx * dt;
+        h.baseZ += h.vz * dt;
+        h.vx *= 0.96;
+        h.vz *= 0.96;
+        const sway = Math.sin(elapsed * 5.2 + h.swayPhase) * h.swayAmp * progress;
+        h.sprite.position.x = h.baseX + sway;
+        h.sprite.position.y += h.vy * dt * (1.0 - progress * 0.45);
+        h.sprite.position.z = h.baseZ;
+        // 弹跳出现 -> 舒展飘浮 -> 轻柔消散
+        const popScale = progress < 0.16
+          ? THREE.MathUtils.lerp(0.2, 1.18, progress / 0.16)
+          : progress < 0.32
+            ? THREE.MathUtils.lerp(1.18, 1.0, (progress - 0.16) / 0.16)
+            : 1.0 + (progress - 0.32) * 0.18;
+        h.sprite.scale.setScalar(h.baseScale * popScale);
+        h.mat.opacity = progress < 0.14
+          ? progress / 0.14
+          : Math.max(0, 1.0 - Math.pow((progress - 0.14) / 0.86, 1.7));
+      }
+
+      // 节庆彩旗随雪夜微风轻摆
+      for (const fl of festiveFlags) {
+        fl.mesh.rotation.x = Math.sin(elapsed * 2.4 + fl.phase) * 0.14;
+      }
+
+      // 迎宾小雪人轻快左右摇摆
+      snowmanL.rotation.z = Math.sin(elapsed * 1.8) * 0.04;
+      snowmanR.rotation.z = Math.sin(elapsed * 1.8 + 1.5) * 0.04;
 
       // 雪地信封与长椅相册徽章轻柔浮动发光
       envBadge.position.y = 0.68 + Math.sin(elapsed * 2.6) * 0.08;

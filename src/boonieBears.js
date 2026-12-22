@@ -325,141 +325,219 @@ export function buildBoonieBearsChase(scene) {
     return g;
   }
 
-  /** 构建高辨识度可爱风圣诞光头强（圣诞毛绒雷锋护耳帽 + 八字胡惊呼表情 + 红马甲背带裤 + 螺旋大拐杖糖） */
+  /** 构建高辨识度精细可爱风圣诞光头强（立体瓜子脸招风耳 + 浓黑翘八字胡露齿惊呼 + 羊羔绒金星雷锋护耳帽 + 红马甲牛仔背带裤 + 蝴蝶结拐杖糖） */
   function createLoggerVick() {
     const g = new THREE.Group();
 
-    // 1. 圣诞毛绒红马甲 + 奶油衬衫领 + 蓝工装背带裤与金扣
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.56, 16), mats.santaRed);
-    torso.position.set(0, 0.80, 0);
-    const vestHem = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.045, 10, 18), mats.furWhite);
+    // 1. 精致多层圣诞工装穿搭（蓝工装牛仔背带裤 + 红绒滚边圣诞马甲 + 奶油白高领衫 + 红绿格纹飘逸围巾）
+    const shirtTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.215, 0.56, 18), mats.vickShirt);
+    shirtTorso.position.set(0, 0.80, 0);
+
+    // 圣诞红毛绒马甲（略敞开露出背带裤前胸）
+    const vestBody = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.235, 0.46, 18, 1, false, 0.45, Math.PI * 2 - 0.9), mats.santaRed);
+    vestBody.position.set(0, 0.82, 0);
+    const vestHem = new THREE.Mesh(new THREE.TorusGeometry(0.232, 0.046, 10, 20), mats.furWhite);
     vestHem.rotation.x = Math.PI * 0.5;
-    vestHem.position.set(0, 0.53, 0);
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.048, 10, 18), mats.plaidScarf);
-    collar.rotation.x = Math.PI * 0.5;
-    collar.position.set(0, 1.08, 0.01);
-    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.04), mats.plaidScarf);
-    scarfTail.position.set(-0.14, 0.96, -0.15);
-    scarfTail.rotation.set(-0.45, 0, 0.22);
+    vestHem.position.set(0, 0.58, 0);
+    const vestCollar = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.044, 10, 20), mats.furWhite);
+    vestCollar.rotation.x = Math.PI * 0.5;
+    vestCollar.position.set(0, 1.05, 0);
 
-    const shorts = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), mats.vickBlue);
-    shorts.scale.set(1.0, 0.72, 0.95);
+    // 标志性蓝色牛仔工装背带裤（胸兜 + 双肩背带 + 闪亮金扣 + 圆润工装裤裆）
+    const overallsBib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.06), mats.vickBlue);
+    overallsBib.position.set(0, 0.78, 0.195);
+    const bibPocket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.03), mats.vickBlue);
+    bibPocket.position.set(0, 0.75, 0.228);
+    const shorts = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 14), mats.vickBlue);
+    shorts.scale.set(1.04, 0.76, 0.96);
     shorts.position.set(0, 0.50, 0);
-    [-0.08, 0.08].forEach((bx) => {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mats.gold);
-      btn.position.set(bx, 0.64, 0.22);
-      g.add(btn);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.238, 0.028, 8, 20), mats.bootDark);
+    belt.rotation.x = Math.PI * 0.5;
+    belt.position.set(0, 0.58, 0);
+    const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.072, 0.036), mats.gold);
+    beltBuckle.position.set(0, 0.58, 0.242);
+
+    [-1, 1].forEach((side) => {
+      // 双肩工装背带
+      const strapCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.095, 0.90, 0.19),
+        new THREE.Vector3(side * 0.12, 1.08, 0.08),
+        new THREE.Vector3(side * 0.11, 1.06, -0.10),
+        new THREE.Vector3(side * 0.095, 0.72, -0.20),
+      ]);
+      const strap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 14, 0.022, 6, false), mats.vickBlue);
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.030, 10, 8), mats.gold);
+      btn.position.set(side * 0.092, 0.89, 0.232);
+      g.add(strap, btn);
     });
 
-    // 2. 标志性可爱大头（瓜子下巴 + 立体招风耳 + 浓弯眉 + 惊呼大眼 + 八字胡 + 圣诞版红白雷锋护耳帽！）
+    // 红绿格纹圣诞围巾 + 飘扬双尾
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.052, 10, 20), mats.plaidScarf);
+    collar.rotation.x = Math.PI * 0.5;
+    collar.position.set(0, 1.09, 0.01);
+    const scarfTail1 = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.04), mats.plaidScarf);
+    scarfTail1.position.set(-0.15, 0.95, -0.18);
+    scarfTail1.rotation.set(-0.55, 0.12, 0.25);
+    const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.26, 0.035), mats.plaidScarf);
+    scarfTail2.position.set(-0.07, 0.97, -0.20);
+    scarfTail2.rotation.set(-0.42, -0.1, 0.12);
+
+    // 2. 标志性高辨识度光头强雕塑头（瘦长瓜子脸 + 饱满鼻头 + 双层招风耳 + 浓眉大眼 + 翘八字胡 + 露齿惊呼嘴 + 羊羔绒护耳雷锋帽）
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.40, 0.02);
+    headGroup.position.set(0, 1.44, 0.03);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), mats.vickSkin);
-    head.scale.set(0.92, 1.12, 0.94);
-    const chin = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), mats.vickSkin);
-    chin.position.set(0, -0.16, 0.06);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.255, 22, 18), mats.vickSkin);
+    cranium.scale.set(0.90, 1.08, 0.94);
+    cranium.position.set(0, 0.04, 0);
+    // 标志性瘦尖下颌与圆润下巴
+    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 12), mats.vickSkin);
+    jaw.scale.set(0.86, 1.02, 0.90);
+    jaw.position.set(0, -0.14, 0.045);
+    const chin = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 10), mats.vickSkin);
+    chin.scale.set(0.82, 0.85, 0.92);
+    chin.position.set(0, -0.24, 0.085);
 
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), mats.cheekPink);
-    nose.scale.set(0.9, 1.05, 1.15);
-    nose.position.set(0, -0.02, 0.25);
+    // 光头强标志性圆润大鼻头（带鼻梁立体过渡）
+    const noseBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.06, 6, 8), mats.vickSkin);
+    noseBridge.position.set(0, 0.02, 0.22);
+    noseBridge.rotation.x = -0.35;
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 12), mats.cheekPink);
+    nose.scale.set(0.94, 0.96, 1.18);
+    nose.position.set(0, -0.025, 0.265);
 
-    // 惊呼 O 型可爱小嘴 + 小舌头
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mats.mouthDark);
-    mouth.scale.set(1.15, 0.88, 0.5);
-    mouth.position.set(0, -0.14, 0.22);
-    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mats.tonguePink);
-    tongue.position.set(0, -0.165, 0.235);
-    headGroup.add(head, chin, nose, mouth, tongue);
+    // 夸张生动露齿惊呼嘴（小白上牙 + 粉舌）
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), mats.mouthDark);
+    mouth.scale.set(1.22, 0.92, 0.52);
+    mouth.position.set(0, -0.16, 0.225);
+    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.032, 0.03), mats.eyeWhite);
+    teeth.position.set(0, -0.128, 0.252);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), mats.tonguePink);
+    tongue.position.set(0, -0.19, 0.242);
+    headGroup.add(cranium, jaw, chin, noseBridge, nose, mouth, teeth, tongue);
 
-    addCuteEyes(headGroup, 0.06, 0.20, 0.092, 0.062);
+    // 更有神的大眼睛（微张惊呼眼）
+    addCuteEyes(headGroup, 0.065, 0.205, 0.095, 0.066);
 
     [-1, 1].forEach((side) => {
-      // 标志性可爱大招风耳
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), mats.vickSkin);
-      ear.scale.set(0.55, 1.05, 0.85);
+      // 立体双层标志性大招风耳（外耳廓 + 粉润内耳窝）
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), mats.vickSkin);
+      ear.scale.set(0.48, 1.12, 0.86);
       ear.position.set(side * 0.245, -0.01, -0.01);
+      ear.rotation.y = side * 0.26;
+      const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.cheekPink);
+      earInner.scale.set(0.35, 0.92, 0.70);
+      earInner.position.set(side * 0.255, -0.01, 0.015);
+      earInner.rotation.y = side * 0.26;
 
-      // 浓黑微挑眉毛
-      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.072, 4, 8), mats.eyeBlack);
-      brow.rotation.z = Math.PI * 0.5 + side * 0.28;
-      brow.position.set(side * 0.095, 0.145, 0.23);
+      // 浓黑夸张微挑弯眉
+      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.020, 0.088, 4, 8), mats.eyeBlack);
+      brow.rotation.z = Math.PI * 0.5 + side * 0.30;
+      brow.position.set(side * 0.098, 0.155, 0.232);
 
-      // 经典八字小胡子
-      const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.075, 4, 8), mats.eyeBlack);
-      stache.position.set(side * 0.065, -0.085, 0.235);
-      stache.rotation.z = Math.PI * 0.5 - side * 0.28;
+      // 经典浓黑微翘八字胡（两端微微上翘，辨识度瞬间拉满！）
+      const stacheCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.015, -0.088, 0.245),
+        new THREE.Vector3(side * 0.075, -0.098, 0.245),
+        new THREE.Vector3(side * 0.128, -0.082, 0.222),
+      ]);
+      const stache = new THREE.Mesh(new THREE.TubeGeometry(stacheCurve, 10, 0.020, 8, false), mats.eyeBlack);
 
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), mats.cheekPink);
-      cheek.scale.set(1.2, 0.72, 0.45);
-      cheek.position.set(side * 0.155, -0.05, 0.19);
-      headGroup.add(ear, brow, stache, cheek);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), mats.cheekPink);
+      cheek.scale.set(1.25, 0.72, 0.45);
+      cheek.position.set(side * 0.16, -0.055, 0.195);
+      headGroup.add(ear, earInner, brow, stache, cheek);
     });
 
-    // 圣诞版红白毛绒护耳雷锋帽（光头强灵魂装备！正面金星 + 两侧暖绒护耳垂下）
-    const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), mats.santaRed);
-    capDome.position.set(0, 0.06, -0.01);
-    const frontFur = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.10), mats.furWhite);
-    frontFur.position.set(0, 0.19, 0.21);
-    const starBadge = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), mats.gold);
-    starBadge.position.set(0, 0.19, 0.27);
-    const topPom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), mats.furWhite);
-    topPom.position.set(0, 0.34, -0.02);
-    headGroup.add(capDome, frontFur, starBadge, topPom);
+    // 灵魂装备：圣诞红白羊羔绒护耳雷锋帽（饱满绒顶 + 蓬松白绒护额 + 立体五角金星 + 双侧毛球垂绳护耳）
+    const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.268, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), mats.santaRed);
+    capDome.position.set(0, 0.07, -0.01);
+    const capRim = new THREE.Mesh(new THREE.TorusGeometry(0.248, 0.042, 10, 22), mats.furWhite);
+    capRim.rotation.x = Math.PI * 0.5;
+    capRim.position.set(0, 0.13, -0.01);
+    // 蓬松圆角前翻羊羔绒护额
+    const frontFur = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.18, 8, 12), mats.furWhite);
+    frontFur.rotation.z = Math.PI * 0.5;
+    frontFur.scale.set(1.0, 1.0, 0.62);
+    frontFur.position.set(0, 0.205, 0.205);
+    // 立体金星徽章
+    const starBadge = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), mats.gold);
+    starBadge.scale.set(1.0, 1.0, 0.45);
+    starBadge.position.set(0, 0.205, 0.265);
+    const topPom = new THREE.Mesh(new THREE.SphereGeometry(0.074, 12, 10), mats.furWhite);
+    topPom.position.set(0, 0.365, -0.02);
+    headGroup.add(capDome, capRim, frontFur, starBadge, topPom);
 
     [-1, 1].forEach((side) => {
-      const flap = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.16, 6, 10), mats.santaRed);
-      flap.position.set(side * 0.25, 0.02, -0.01);
+      const flap = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.19, 8, 12), mats.santaRed);
+      flap.position.set(side * 0.262, 0.01, -0.01);
       flap.rotation.z = side * 0.18;
-      const flapFur = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), mats.furWhite);
-      flapFur.position.set(side * 0.27, -0.08, -0.01);
-      headGroup.add(flap, flapFur);
+      const flapTrim = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.16, 6, 10), mats.furWhite);
+      flapTrim.position.set(side * 0.275, 0.00, 0.025);
+      flapTrim.rotation.z = side * 0.18;
+      const flapCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6), mats.santaRed);
+      flapCord.position.set(side * 0.295, -0.15, 0.0);
+      const flapPom = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.furWhite);
+      flapPom.position.set(side * 0.30, -0.23, 0.0);
+      headGroup.add(flap, flapTrim, flapCord, flapPom);
     });
 
-    // 3. 敏捷四肢 + 螺旋条纹大拐杖糖
+    // 3. 敏捷四肢（翻毛保暖雪地皮靴 + 白色连指手套）+ 带圣诞蝴蝶结的螺旋大拐杖糖
     const makeLimb = (x, y, z, r, h, mat, withBoot) => {
       const pivot = new THREE.Group();
       pivot.position.set(x, y, z);
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, h, 6, 10), mat);
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, h, 8, 12), mat);
       m.position.y = -h * 0.55;
       pivot.add(m);
       if (withBoot) {
-        const cuff = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.028, 8, 14), mats.furWhite);
+        const cuff = new THREE.Mesh(new THREE.TorusGeometry(r * 1.12, 0.036, 8, 16), mats.furWhite);
         cuff.rotation.x = Math.PI * 0.5;
         cuff.position.y = -h + 0.03;
-        const boot = new THREE.Mesh(new THREE.SphereGeometry(r * 1.2, 10, 8), mats.bootDark);
-        boot.scale.set(0.95, 0.72, 1.45);
-        boot.position.set(0, -h - 0.04, 0.05);
-        pivot.add(cuff, boot);
+        const boot = new THREE.Mesh(new THREE.SphereGeometry(r * 1.28, 12, 10), mats.bootDark);
+        boot.scale.set(0.98, 0.74, 1.50);
+        boot.position.set(0, -h - 0.04, 0.06);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(r * 2.1, 0.032, r * 3.1), mats.gold);
+        sole.position.set(0, -h - 0.105, 0.06);
+        pivot.add(cuff, boot, sole);
       } else {
-        const glove = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 8, 8), mats.furWhite);
-        glove.position.set(0, -h - 0.03, 0.02);
-        pivot.add(glove);
+        const wristFur = new THREE.Mesh(new THREE.TorusGeometry(r * 1.05, 0.026, 8, 14), mats.furWhite);
+        wristFur.rotation.x = Math.PI * 0.5;
+        wristFur.position.y = -h + 0.01;
+        const glove = new THREE.Mesh(new THREE.SphereGeometry(r * 1.22, 10, 8), mats.furWhite);
+        glove.position.set(0, -h - 0.04, 0.02);
+        pivot.add(wristFur, glove);
       }
       return pivot;
     };
 
-    const leftArm = makeLimb(-0.26, 1.00, 0, 0.068, 0.26, mats.santaRed, false);
-    const rightArm = makeLimb(0.26, 1.00, 0, 0.068, 0.26, mats.santaRed, false);
-    const leftLeg = makeLimb(-0.11, 0.50, 0, 0.078, 0.34, mats.vickBlue, true);
-    const rightLeg = makeLimb(0.11, 0.50, 0, 0.078, 0.34, mats.vickBlue, true);
+    const leftArm = makeLimb(-0.27, 1.01, 0, 0.072, 0.27, mats.santaRed, false);
+    const rightArm = makeLimb(0.27, 1.01, 0, 0.072, 0.27, mats.santaRed, false);
+    const leftLeg = makeLimb(-0.115, 0.50, 0, 0.082, 0.34, mats.vickBlue, true);
+    const rightLeg = makeLimb(0.115, 0.50, 0, 0.082, 0.34, mats.vickBlue, true);
 
-    // 红白螺旋拐杖糖
+    // 红白螺旋圣诞巨型拐杖糖 + 翡翠冬青蝴蝶结
     const canePts = [
-      new THREE.Vector3(0, -0.34, 0.06),
-      new THREE.Vector3(0, -0.02, 0.30),
-      new THREE.Vector3(0, 0.14, 0.38),
-      new THREE.Vector3(0, 0.16, 0.48),
-      new THREE.Vector3(0, 0.05, 0.52),
+      new THREE.Vector3(0, -0.36, 0.06),
+      new THREE.Vector3(0, -0.01, 0.32),
+      new THREE.Vector3(0, 0.18, 0.42),
+      new THREE.Vector3(0, 0.20, 0.54),
+      new THREE.Vector3(0, 0.07, 0.58),
     ];
     const caneMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(canePts), 18, 0.032, 8, false),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(canePts), 20, 0.036, 10, false),
       mats.candy
     );
-    rightArm.add(caneMesh);
+    const caneBow = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 14), mats.santaGreen);
+    caneBow.position.set(0, 0.05, 0.35);
+    const caneBerry = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mats.santaRed);
+    caneBerry.position.set(0, 0.05, 0.38);
+    rightArm.add(caneMesh, caneBow, caneBerry);
 
-    g.add(torso, vestHem, collar, scarfTail, shorts, headGroup, leftArm, rightArm, leftLeg, rightLeg);
-    g.scale.setScalar(0.94);
+    g.add(
+      shirtTorso, vestBody, vestHem, vestCollar, overallsBib, bibPocket,
+      shorts, belt, beltBuckle, collar, scarfTail1, scarfTail2,
+      headGroup, leftArm, rightArm, leftLeg, rightLeg
+    );
+    g.scale.setScalar(0.98);
     g.userData.figurineName = '光头强';
     g.userData.boonieId = 'guangtouqiang';
     g.userData.greeting = '🎅 光头强：熊大熊二别追啦！圣诞节休战一天一起吃苹果吧！';
@@ -467,10 +545,10 @@ export function buildBoonieBearsChase(scene) {
     g.userData.bounceUntil = 0;
 
     const hitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 8, 8),
+      new THREE.SphereGeometry(0.98, 8, 8),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
-    hitSphere.position.y = 0.85;
+    hitSphere.position.y = 0.90;
     g.add(hitSphere);
     return g;
   }
@@ -498,19 +576,47 @@ export function buildBoonieBearsChase(scene) {
 
   scene.add(chaseGroup);
 
-  // 全程可见的圣诞树正前方开阔雪地椭圆追逐赛道（脚底完整留在默认镜头内，绝不钻到树后或地下消失！）
-  const getTrackPos = (theta) => {
-    const cx = 0.0;
-    const cz = 5.35;
-    const rx = 4.05;
-    const rz = 0.85;
-    return new THREE.Vector3(cx + Math.cos(theta) * rx, 0.08, cz + Math.sin(theta) * rz);
+  // 全场雪地大范围自由追逐路线（穿行圣诞树前广场、左右雪人、三座童话小屋门前与树后雪岸，巧妙避开所有建筑、路灯与冰湖，绝不钻地消失！）
+  const playgroundWaypoints = [
+    new THREE.Vector3(-0.8, 0.08, 6.25),   // 树前正中开阔雪地（开场即可一眼看见）
+    new THREE.Vector3(5.2,  0.08, 7.45),   // 树前右侧宽阔雪场
+    new THREE.Vector3(9.0,  0.08, 4.75),   // 绕过右侧路灯与迎宾雪人
+    new THREE.Vector3(8.9,  0.08, 0.85),   // 右侧童话小屋前庭
+    new THREE.Vector3(7.9,  0.08, -2.75),  // 右侧小屋门廊与麋鹿雪地旁
+    new THREE.Vector3(7.5,  0.08, -6.35),  // 绕到右后雪岸
+    new THREE.Vector3(3.4,  0.08, -7.45),  // 圣诞树右后雪坡（冰湖前沿安全雪岸）
+    new THREE.Vector3(-0.2, 0.08, -6.75),  // 绕过圣诞树背后开心撒欢
+    new THREE.Vector3(-4.0, 0.08, -7.45),  // 圣诞树左后雪坡
+    new THREE.Vector3(-7.4, 0.08, -7.10),  // 穿行左后第三座木屋前雪原
+    new THREE.Vector3(-8.0, 0.08, -2.55),  // 左侧童话小屋门前雪地
+    new THREE.Vector3(-8.7, 0.08, 1.35),   // 左侧小屋与漫步麋鹿旁
+    new THREE.Vector3(-8.6, 0.08, 4.85),   // 绕过左侧雪人与浪漫长椅外侧
+    new THREE.Vector3(-5.1, 0.08, 7.45),   // 树前左侧宽阔雪场回环
+  ];
+  const chaseCurve = new THREE.CatmullRomCurve3(playgroundWaypoints, true, 'catmullrom', 0.45);
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const tmpPt = new THREE.Vector3();
+  const tmpTan = new THREE.Vector3();
+  const tmpRight = new THREE.Vector3();
+
+  // 根据归一化进度 u ∈ [0, 1) 与俏皮横向蛇形偏移获取安全雪地坐标
+  const getTrackPos = (u, weavePhase = 0) => {
+    const wrapped = ((u % 1) + 1) % 1;
+    chaseCurve.getPointAt(wrapped, tmpPt);
+    chaseCurve.getTangentAt(wrapped, tmpTan);
+    tmpRight.crossVectors(tmpTan, upAxis).normalize();
+    const weave = Math.sin(wrapped * Math.PI * 12 + weavePhase) * 0.28;
+    return new THREE.Vector3(
+      tmpPt.x + tmpRight.x * weave,
+      0.08,
+      tmpPt.z + tmpRight.z * weave
+    );
   };
 
   const runners = [
-    { obj: vick, lag: 0.0, strideSpeed: 13.5, strideAmp: 0.92, bob: 0.14, lookBack: true },
-    { obj: briar, lag: 0.58, strideSpeed: 10.5, strideAmp: 0.78, bob: 0.12, lookBack: false },
-    { obj: bramble, lag: 1.16, strideSpeed: 9.8, strideAmp: 0.72, bob: 0.16, lookBack: false },
+    { obj: vick,    lag: 0.0,    strideSpeed: 13.8, strideAmp: 0.94, bob: 0.14, lookBack: true,  weave: 0.0 },
+    { obj: briar,   lag: 0.026,  strideSpeed: 10.8, strideAmp: 0.80, bob: 0.12, lookBack: false, weave: 0.7 },
+    { obj: bramble, lag: 0.052,  strideSpeed: 10.0, strideAmp: 0.74, bob: 0.16, lookBack: false, weave: 1.5 },
   ];
   // 统一使用 YXZ 欧拉顺序并仅设置水平朝向角，彻底杜绝 lookAt + rotation.z 导致的 180° 倒翻钻地问题
   runners.forEach((r) => {
@@ -518,12 +624,13 @@ export function buildBoonieBearsChase(scene) {
   });
 
   const update = (dt, elapsed) => {
-    const leadTheta = elapsed * 0.62 + 0.35;
+    // 约 28 秒绕完整座圣诞村雪地一圈，并带有俏皮快慢冲刺节奏
+    const leadU = 0.045 + elapsed * 0.036 + Math.sin(elapsed * 0.55) * 0.004;
 
     for (const r of runners) {
-      const th = leadTheta - r.lag;
-      const cur = getTrackPos(th);
-      const ahead = getTrackPos(th + 0.08);
+      const u = leadU - r.lag;
+      const cur = getTrackPos(u, r.weave);
+      const ahead = getTrackPos(u + 0.008, r.weave);
       const hop = Math.abs(Math.sin(elapsed * r.strideSpeed)) * r.bob;
 
       let clickBounce = 0;
@@ -550,7 +657,7 @@ export function buildBoonieBearsChase(scene) {
           headGroup.rotation.y = glance * 1.15;
           headGroup.rotation.z = Math.sin(elapsed * 6.5) * 0.06;
         } else {
-          headGroup.rotation.z = Math.sin(elapsed * 5.2 + r.lag * 4) * 0.07;
+          headGroup.rotation.z = Math.sin(elapsed * 5.2 + r.lag * 40) * 0.07;
         }
       }
     }
@@ -559,8 +666,8 @@ export function buildBoonieBearsChase(scene) {
       const sp = snowPuffs[i];
       const owner = runners[i % 3];
       const life = (elapsed * 1.45 + sp.offset * 3.0) % 1.0;
-      const th = leadTheta - owner.lag - life * 0.20;
-      const p = getTrackPos(th);
+      const u = leadU - owner.lag - life * 0.010;
+      const p = getTrackPos(u, owner.weave);
       sp.mesh.position.set(
         p.x + Math.sin(i * 4.1) * 0.25,
         0.14 + life * 0.62,

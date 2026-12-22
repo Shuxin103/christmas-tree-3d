@@ -215,7 +215,7 @@ class AnimeChristmasTreeApp {
     this.tree = buildChristmasTree(this.scene, this.sharedUniforms);
     this.figurines = buildCuteFigurines(this.scene, this.tree.treeGroup);
     if (this.village && this.village.chimneyTips && this.village.chimneyTips.length > 0) {
-      this.santa = buildChimneySanta(this.scene, this.village.chimneyTips[0]);
+      this.santa = buildChimneySanta(this.scene, this.village.chimneyTips);
     }
     this.boonieBears = buildBoonieBearsChase(this.scene);
     this.mountainFireworks = buildMountainFireworks(this.scene, this.sharedUniforms, this.camera);
@@ -379,6 +379,15 @@ class AnimeChristmasTreeApp {
     return null;
   }
 
+  _findReindeerRoot(obj) {
+    let cur = obj;
+    while (cur) {
+      if (cur.userData && cur.userData.isReindeer) return cur;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
   _showToast(message, duration = 2600) {
     const el = document.getElementById('mini-toast');
     if (!el) return;
@@ -486,6 +495,22 @@ class AnimeChristmasTreeApp {
         }
       }
 
+      // 2.5 检测雪地漫步与拉雪橇的可爱圣诞麋鹿（点击摸摸收获爱心）
+      if (this.village?.reindeerGroups) {
+        const deerHits = this.raycaster.intersectObjects(this.village.reindeerGroups, true);
+        if (deerHits.length > 0) {
+          const deerRoot = this._findReindeerRoot(deerHits[0].object);
+          this.container.classList.add('pointer-hover');
+          if (tooltip && deerRoot) {
+            tooltip.textContent = `🦌 摸摸 ${deerRoot.userData.reindeerName || '圣诞麋鹿'} · 收获爱心回馈 ♡`;
+            tooltip.style.left = `${e.clientX}px`;
+            tooltip.style.top = `${e.clientY}px`;
+            tooltip.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
       // 3. 检测可爱摆件
       const figHits = this.raycaster.intersectObjects(
         [this.figurines.figurinesGroup, this.figurines.heroGroup],
@@ -584,6 +609,32 @@ class AnimeChristmasTreeApp {
             this._spawnTrailParticle(pt, 1.1, true, true);
           }
           this.audio.playSparkle(1480, 0.13, 1.05);
+          return;
+        }
+      }
+
+      // 2.5 点击雪地麋鹿 -> 温柔摸摸互动 + 3D 发光漂浮爱心回馈 + 开心摇尾蹭手！
+      if (this.village?.reindeerGroups) {
+        const deerHits = this.raycaster.intersectObjects(this.village.reindeerGroups, true);
+        if (deerHits.length > 0) {
+          const pt = deerHits[0].point;
+          const deerRoot = this._findReindeerRoot(deerHits[0].object);
+          if (deerRoot) {
+            this.village.petReindeer?.(deerRoot, this.clock.elapsedTime);
+            const name = deerRoot.userData.reindeerName || '圣诞小麋鹿';
+            const petMsgs = [
+              `🦌 摸了摸 ${name}，它开心地蹭了蹭你的手心 ♡♡♡`,
+              `🦌 ${name} 摇着小尾巴向你发射了一串甜甜的爱心 💕`,
+              `🦌 ${name} 眯起眼睛享受你的抚摸，送你满怀圣诞好运 💖`,
+              `🦌 轻轻揉了揉 ${name} 的小脑袋，它欢快地蹦了起来 ♡`,
+            ];
+            this._showToast(petMsgs[(deerRoot.userData.petCount || 1) % petMsgs.length], 2800);
+          }
+          for (let i = 0; i < 28; i++) {
+            this._spawnTrailParticle(pt, 0.92, true, true);
+          }
+          this.audio.playSparkle(1567.98, 0.11, 1.0);
+          setTimeout(() => this.audio.playSparkle(1975.53, 0.10, 1.08), 95);
           return;
         }
       }
@@ -2004,8 +2055,8 @@ class AnimeChristmasTreeApp {
 
     // 树上小纸条与许愿袜动态摆动与悬停高亮
     this.wishNotes.update(dt, elapsed);
-    // 童话小屋烟囱暖烟与萌系小驯鹿动态
-    if (this.village) this.village.update(elapsed);
+    // 童话小屋烟囱暖烟与萌系小驯鹿动态（含摸摸漂浮爱心动画）
+    if (this.village) this.village.update(elapsed, dt);
     // 屋顶烟囱爬下送礼物的圣诞老人
     if (this.santa) this.santa.update(dt, elapsed);
     // 雪地里穿圣诞装追逐的熊大、熊二、光头强

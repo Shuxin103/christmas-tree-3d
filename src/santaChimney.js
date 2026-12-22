@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 
 /**
- * 屋顶烟囱圣诞老人模块：
- * - 3D 立体圣诞老人背着满满礼物袋，在前景童话小屋的红砖烟囱上顺着烟囱爬下去送礼物、再欢乐爬出挥手
- * - 烟囱口带有暖金魔法微光与飘浮小礼物星光，点击圣诞老人即可弹出圣诞来信菜单与可爱信件弹窗
+ * 屋顶烟囱圣诞老人模块（支持三座童话小屋的烟囱同时配置圣诞老人）：
+ * - 每座屋顶红砖烟囱上都有 3D 立体圣诞老人背着礼物袋错峰爬烟囱送礼物、爬出欢快挥手
+ * - 烟囱口带有暖金魔法微光与飘浮小礼物星光，点击任意一位圣诞老人都可弹出圣诞来信菜单
  */
-export function buildChimneySanta(scene, chimneyTip) {
+function createSingleChimneySanta(scene, chimneyTip, options = {}) {
+  const { phaseOffset = 0, facingYaw = 0.58, showBadge = true } = options;
   const root = new THREE.Group();
   root.position.copy(chimneyTip);
 
@@ -151,7 +152,7 @@ export function buildChimneySanta(scene, chimneyTip) {
     leftArmPivot, rightArmPivot, sackGroup
   );
   // 面向圣诞树与观众方向
-  santa.rotation.y = 0.58;
+  santa.rotation.y = facingYaw;
   santa.scale.setScalar(1.38);
   root.add(santa);
 
@@ -180,6 +181,7 @@ export function buildChimneySanta(scene, chimneyTip) {
   letterBadge.position.set(0, 2.72, 0);
   letterBadge.scale.set(0.82, 0.82, 1);
   letterBadge.userData.isSanta = true;
+  letterBadge.visible = showBadge;
   root.add(letterBadge);
 
   // 烟囱口送礼暖金魔法光点（爬下去送礼物时闪烁升起）
@@ -214,8 +216,9 @@ export function buildChimneySanta(scene, chimneyTip) {
   scene.add(root);
 
   const update = (dt, elapsed) => {
-    // 11 秒循环：在烟囱顶挥手 -> 顺烟囱滑下去放礼物 -> 烟囱口爆出金色魔法星光 -> 爬上来继续挥手
-    const cycle = elapsed % 11.0;
+    // 11 秒循环（多座烟囱通过 phaseOffset 错峰爬进爬出，避免机械同步）
+    const tLocal = elapsed + phaseOffset;
+    const cycle = tLocal % 11.0;
     let climbY = 0.0;
     let delivering = 0.0;
     let waveAmt = 0.0;
@@ -282,7 +285,30 @@ export function buildChimneySanta(scene, chimneyTip) {
 
   return {
     root,
-    interactiveMeshes: [hitProxy, letterBadge],
+    interactiveMeshes: showBadge ? [hitProxy, letterBadge] : [hitProxy],
     update,
+  };
+}
+
+/** 批量在所有童话小屋的烟囱上部署圣诞老人（兼容单个 Vector3 或 Vector3 数组） */
+export function buildChimneySanta(scene, chimneyTipsInput) {
+  const tips = Array.isArray(chimneyTipsInput) ? chimneyTipsInput : [chimneyTipsInput];
+  const facingByIdx = [0.58, -0.62, 0.18];
+  const phaseByIdx = [0.0, 3.8, 7.4];
+  const instances = tips.map((tip, idx) =>
+    createSingleChimneySanta(scene, tip, {
+      phaseOffset: phaseByIdx[idx % phaseByIdx.length],
+      facingYaw: facingByIdx[idx % facingByIdx.length],
+      showBadge: idx === 0,
+    })
+  );
+
+  return {
+    root: instances[0]?.root || new THREE.Group(),
+    instances,
+    interactiveMeshes: instances.flatMap((inst) => inst.interactiveMeshes),
+    update: (dt, elapsed) => {
+      for (const inst of instances) inst.update(dt, elapsed);
+    },
   };
 }
