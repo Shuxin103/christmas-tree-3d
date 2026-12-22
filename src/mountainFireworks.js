@@ -1560,7 +1560,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       boughOrder.forEach((bo, rank) => {
         const ba = bo.ba;
         const bi = bo.idx;
-        const len = (9.6 + (bi % 3) * 2.6) * 0.72;
+        const len = (9.6 + (bi % 3) * 2.6) * 0.88;
         const dirX = Math.sin(ba) * len;
         const dirY = 6.4 + Math.cos(ba * 0.5) * 0.4;
         const droop = 1.4 + Math.abs(ba) * 1.2;
@@ -2536,8 +2536,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     } else if (fwSpec.style === 'china_drone_life_tree') {
       // 无人机编队：整棵编队树很宽，放到画面两侧居中，避开中央圣诞树
       const side = Math.random() < 0.5 ? -1 : 1;
-      targetX = side * (14.6 + Math.random() * 2.4);
-      targetY = 15.0 + (Math.random() - 0.5) * 0.8;
+      targetX = side * (14.0 + Math.random() * 2.5);
+      targetY = 19.7 + (Math.random() - 0.5) * 0.8;
       targetZ = -30.8 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
