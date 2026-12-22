@@ -1378,7 +1378,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     //     但按无人机表演重做：编队点阵、逐段点亮成形、整片同步呼吸明灭、
     //     金色羽毛改成缓缓补位的上升光点、沉降光雨明显放慢。）
     if (fwSpec.style === 'china_drone_life_tree') {
-      const treeBase = new THREE.Vector3(center.x, center.y - 7.0, center.z);
+      const treeBase = new THREE.Vector3(center.x, center.y - 3.2, center.z);
       // 无人机编队不放大范围闪光：全局点光会把漫天飞雪照亮，编队反而被雪幕盖住
       triggerFlash(new THREE.Vector3(center.x, center.y + 0.4, center.z), 0xdff4ff, 7, 1.2, 0.45, false, 0.42);
       const colWhite = new THREE.Color(0xffffff);
@@ -1391,7 +1391,32 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       const crownAnchors = [];
       const tipAnchors = [];
 
-      // 1) 编队基座：三层同心点阵
+      const colTrunk = new THREE.Color(0xff7a1a);
+      const colTrunkWarm = new THREE.Color(0xffc04d);
+      // 1) 树干：一根琥珀金灯柱从下方伸出来，顶端托住原树形态，柱身落在山坡上
+      const trunkSteps = 15;
+      for (let s = 0; s < trunkSteps; s++) {
+        const t = s / (trunkSteps - 1);
+        const ty = -4.6 + t * 5.2; // 立在树冠下方，顶端托住主枝起点
+        const rad = 1.85 - t * 0.9;
+        const cnt = 9 - Math.round(t * 3);
+        for (let i = 0; i < cnt; i++) {
+          const p = treeBase
+            .clone()
+            .addScaledVector(tmpRight, (Math.random() * 2 - 1) * rad)
+            .addScaledVector(tmpUp, ty)
+            .addScaledVector(tmpFwd, (Math.random() * 2 - 1) * rad * 0.6);
+          reveal.push({
+            p,
+            col: t > 0.62 ? colTrunkWarm : colTrunk,
+            delay: 0.16 + t * 0.3 + i * 0.005,
+            life: 5.4,
+            size: 27.0,
+          });
+        }
+      }
+
+      // 2) 编队基座：三层同心点阵
       for (let ring = 0; ring < 3; ring++) {
         const rad = 2.2 - ring * 0.7;
         const cnt = 26 - ring * 8;
@@ -1406,7 +1431,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         }
       }
 
-      // 2) 树心方阵：规整球壳点阵
+      // 3) 树心方阵：规整球壳点阵
       for (let i = 0; i < 58; i++) {
         const a = Math.acos(1 - (2 * (i + 0.5)) / 58);
         const th = i * 2.399963;
@@ -1419,7 +1444,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 5.0, size: 11.0 });
       }
 
-      // 3) 主枝编队：十四根棕榈枝，光点严格等距，中央枝先亮再向外展开
+      // 4) 主枝编队：十四根棕榈枝，光点严格等距，中央枝先亮再向外展开
       const boughAngles = [-2.5, -2.12, -1.75, -1.36, -0.95, -0.55, -0.22, 0.22, 0.55, 0.95, 1.36, 1.75, 2.12, 2.5];
       const boughOrder = boughAngles
         .map((ba, idx) => ({ ba, idx, key: Math.abs(ba) }))
@@ -1429,12 +1454,12 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         const bi = bo.idx;
         const len = (9.6 + (bi % 3) * 2.6) * 0.80;
         const dirX = Math.sin(ba) * len;
-        const dirY = 7.5 + Math.cos(ba * 0.5) * 5.5;
-        const droop = 3.4 + Math.abs(ba) * 1.5;
+        const dirY = 5.6 + Math.cos(ba * 0.5) * 0.5;
+        const droop = 1.4 + Math.abs(ba) * 1.2;
         for (let s = 1; s <= 24; s++) {
           const frac = s / 24;
           const bx = dirX * frac;
-          const by = 3.0 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
+          const by = 2.2 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
           const bp = treeBase
             .clone()
             .addScaledVector(tmpRight, bx)
@@ -1447,13 +1472,13 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
           if (s >= 12 && s % 2 === 0) crownAnchors.push(bp.clone());
         }
 
-        // 4) 缓缓补位的上升光点（对应原版「金色羽毛」，像无人机升空补位而非炸开）
+        // 5) 缓缓补位的上升光点（对应原版「金色羽毛」，像无人机升空补位而非炸开）
         for (let k = 0; k < 9; k++) {
           const along = 0.35 + (k / 9) * 0.6;
           const origin = treeBase
             .clone()
             .addScaledVector(tmpRight, dirX * along)
-            .addScaledVector(tmpUp, 3.0 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
+            .addScaledVector(tmpUp, 2.2 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
             .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.0);
           reveal.push({
             p: origin,
@@ -1477,9 +1502,10 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         it.flight = 1.15 + Math.random() * 0.55;
       }
 
+      reveal.sort((a, b) => a.delay - b.delay); // 起飞必须按时间排队，否则后段项会被前面的项卡住
       droneReveals.push({ items: reveal, age: 0, index: 0, flying: [], landed: 0 });
 
-      // 5) 编队沉降：缓慢下落的白金光点雨（区别于生命之树的急坠金瀑）
+      // 6) 编队沉降：缓慢下落的白金光点雨（区别于生命之树的急坠金瀑）
       treeStreams.push({
         anchors: crownAnchors.concat(tipAnchors),
         age: -5.0,
@@ -1945,8 +1971,8 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     } else if (fwSpec.style === 'china_drone_life_tree') {
       // 无人机编队：整棵编队树很宽，放到画面两侧居中，避开中央圣诞树
       const side = Math.random() < 0.5 ? -1 : 1;
-      targetX = side * (7.6 + Math.random() * 1.6);
-      targetY = 16.6 + (Math.random() - 0.5) * 0.8;
+      targetX = side * (13.0 + Math.random() * 3.0);
+      targetY = 13.5 + (Math.random() - 0.5) * 0.8;
       targetZ = -30.8 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -2096,7 +2122,14 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
     for (let i = treeStreams.length - 1; i >= 0; i--) {
       const ts = treeStreams[i];
       ts.age += dt;
-      const emitCount = Math.max(4, Math.floor(dt * (ts.rate ?? 120)));
+      let emitCount;
+      if (ts.rate) {
+        ts.acc = (ts.acc || 0) + dt * ts.rate;
+        emitCount = Math.floor(ts.acc);
+        ts.acc -= emitCount;
+      } else {
+        emitCount = Math.max(4, Math.floor(dt * 120));
+      }
       for (let k = 0; k < emitCount; k++) {
         const anchor = ts.anchors[Math.floor(Math.random() * ts.anchors.length)];
         const p = anchor.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
