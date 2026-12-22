@@ -80,6 +80,15 @@ export const FIREWORK_CATALOG = [
     colors: [0xffcf54, 0x4ef09c, 0x66e6ff, 0xfff5c4],
   },
   {
+    id: 'china_drone_show',
+    category: 'china',
+    icon: '🛸',
+    shortName: '无人机表演',
+    name: '中国浏阳 · 无人机编队灯光秀（生命之树编队）',
+    style: 'china_drone_show',
+    colors: [0xffffff, 0x9cf0ff, 0xffd166, 0x4ef09c],
+  },
+  {
     id: 'liuyang_sky',
     category: 'china',
     icon: '🌈',
@@ -728,11 +737,14 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         vLife = aLife;
 
         // 末段钛粉噼啪频闪（真实日本锦冠/冠菊质感）
-        float lateCrackle = aKind > 1.5 && aLife < 0.42
+        float lateCrackle = aKind > 1.5 && aKind < 4.5 && aLife < 0.42
           ? (0.28 + 0.72 * pow(0.5 + 0.5 * sin(uTime * 48.0 + position.x * 9.0 + position.z * 7.0), 3.0))
           : 1.0;
+        // kind=5 无人机编队：相位只跟全局时间走，整片灯点同步呼吸明灭
         float tw = aStrobe > 0.5
-          ? (0.30 + 0.70 * pow(0.5 + 0.5 * sin(uTime * 34.0 + position.x * 5.2 + position.y * 4.7), 2.2))
+          ? (aKind > 4.5
+            ? (0.34 + 0.66 * pow(0.5 + 0.5 * sin(uTime * 5.4), 1.5))
+            : (0.30 + 0.70 * pow(0.5 + 0.5 * sin(uTime * 34.0 + position.x * 5.2 + position.y * 4.7), 2.2)))
           : 1.0;
 
         float fadeIn = smoothstep(1.0, 0.95, aLife);
@@ -1129,6 +1141,7 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
   const crackleBursts = []; // 真实礼花弹末段的钛粉噼啪裂变星火
   const meteorStreams = []; // 浏阳「天空之门蓝色流星雨」持续倾泻瀑布队列
   const treeStreams = [];   // 浏阳「生命之树」流光垂柳枝冠瀑布队列
+  const droneReveals = [];  // 无人机编队逐段点亮的成形队列
   let lastLifeTreeSpotIdx = -1; // 记录上一次生命之树落点，避免连续在同座雪山重复绽放
 
   const computeFacingBasis = (center, cameraPos) => {
@@ -1356,6 +1369,118 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
         tmpVel.set(0, 0.35 + Math.random() * 0.5, 0);
         spawnParticle(p, tmpVel, i % 2 === 0 ? new THREE.Color(0xff4d5a) : colAmber, 2.4 + Math.random() * 0.9, 6.4, 0.92, 0.35, 0, 0.0);
       }
+
+      if (typeof onBurst === 'function') onBurst(fwSpec);
+      return;
+    }
+
+    // 1D. 中国浏阳 · 无人机编队灯光秀（沿用原「生命之树」的棕榈枝造型，
+    //     但按无人机表演重做：编队点阵、逐段点亮成形、整片同步呼吸明灭、
+    //     金色羽毛改成缓缓补位的上升光点、沉降光雨明显放慢。）
+    if (fwSpec.style === 'china_drone_show') {
+      const treeBase = new THREE.Vector3(center.x, center.y - 7.0, center.z);
+      // 无人机编队不放大范围闪光：全局点光会把漫天飞雪照亮，编队反而被雪幕盖住
+      triggerFlash(new THREE.Vector3(center.x, center.y + 0.4, center.z), 0xdff4ff, 7, 1.2, 0.45, false, 0.42);
+      const colWhite = new THREE.Color(0xffffff);
+      const colGold = new THREE.Color(0xffc94d);
+      const colCyan = new THREE.Color(0x2fd8ff);
+      const colMint = new THREE.Color(0x22efa0);
+
+      // 编队灯点统一走「逐段点亮」队列，看起来像无人机正在空中排好队形
+      const reveal = [];
+      const crownAnchors = [];
+      const tipAnchors = [];
+
+      // 1) 编队基座：三层同心点阵
+      for (let ring = 0; ring < 3; ring++) {
+        const rad = 2.2 - ring * 0.7;
+        const cnt = 26 - ring * 8;
+        for (let i = 0; i < cnt; i++) {
+          const a = (i / cnt) * Math.PI * 2 + ring * 0.12;
+          const p = treeBase
+            .clone()
+            .addScaledVector(tmpRight, Math.cos(a) * rad)
+            .addScaledVector(tmpUp, 0.25 + ring * 1.05)
+            .addScaledVector(tmpFwd, Math.sin(a) * rad * 0.45);
+          reveal.push({ p, col: ring === 1 ? colGold : colWhite, delay: ring * 0.09 + (i / cnt) * 0.1, life: 5.4, size: 12.5 });
+        }
+      }
+
+      // 2) 树心方阵：规整球壳点阵
+      for (let i = 0; i < 58; i++) {
+        const a = Math.acos(1 - (2 * (i + 0.5)) / 58);
+        const th = i * 2.399963;
+        const rr = 1.5;
+        const p = treeBase
+          .clone()
+          .addScaledVector(tmpUp, 0.6 + Math.cos(a) * rr * 1.5)
+          .addScaledVector(tmpRight, Math.sin(a) * Math.cos(th) * rr)
+          .addScaledVector(tmpFwd, Math.sin(a) * Math.sin(th) * rr * 0.5);
+        reveal.push({ p, col: i % 6 === 0 ? colMint : colWhite, delay: 0.26 + i * 0.006, life: 4.8, size: 11.0 });
+      }
+
+      // 3) 主枝编队：十四根棕榈枝，光点严格等距，中央枝先亮再向外展开
+      const boughAngles = [-2.5, -2.12, -1.75, -1.36, -0.95, -0.55, -0.22, 0.22, 0.55, 0.95, 1.36, 1.75, 2.12, 2.5];
+      const boughOrder = boughAngles
+        .map((ba, idx) => ({ ba, idx, key: Math.abs(ba) }))
+        .sort((a, b) => a.key - b.key);
+      boughOrder.forEach((bo, rank) => {
+        const ba = bo.ba;
+        const bi = bo.idx;
+        const len = (9.6 + (bi % 3) * 2.6) * 1.02;
+        const dirX = Math.sin(ba) * len;
+        const dirY = 7.5 + Math.cos(ba * 0.5) * 5.5;
+        const droop = 3.4 + Math.abs(ba) * 1.5;
+        for (let s = 1; s <= 24; s++) {
+          const frac = s / 24;
+          const bx = dirX * frac;
+          const by = 3.0 + Math.sin(frac * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(frac, 2.0) * droop;
+          const bp = treeBase
+            .clone()
+            .addScaledVector(tmpRight, bx)
+            .addScaledVector(tmpUp, by)
+            .addScaledVector(tmpFwd, bi % 2 === 0 ? 0.6 : -0.6);
+          // 沿枝由金到白再到青绿，编队逐段变色
+          const col = frac < 0.3 ? colGold : frac < 0.6 ? colWhite : bi % 2 === 0 ? colMint : colCyan;
+          reveal.push({ p: bp, col, delay: 0.72 + rank * 0.055 + frac * 0.34, life: 6.2, size: 17.0 });
+          if (s === 24) tipAnchors.push(bp.clone());
+          if (s >= 12 && s % 2 === 0) crownAnchors.push(bp.clone());
+        }
+
+        // 4) 缓缓补位的上升光点（对应原版「金色羽毛」，像无人机升空补位而非炸开）
+        for (let k = 0; k < 9; k++) {
+          const along = 0.35 + (k / 9) * 0.6;
+          const origin = treeBase
+            .clone()
+            .addScaledVector(tmpRight, dirX * along)
+            .addScaledVector(tmpUp, 3.0 + Math.sin(along * Math.PI * 0.58) * (dirY - 2.6) - Math.pow(along, 2.0) * droop)
+            .addScaledVector(tmpFwd, (Math.random() - 0.5) * 1.0);
+          reveal.push({
+            p: origin,
+            col: k % 4 === 0 ? colCyan : colGold,
+            delay: 1.6 + rank * 0.05 + k * 0.12,
+            life: 2.4,
+            size: 7.6,
+            rise: 1.0 + Math.random() * 1.2,
+          });
+        }
+      });
+
+      droneReveals.push({ items: reveal, age: 0, index: 0, done: 0 });
+
+      // 5) 编队沉降：缓慢下落的白金光点雨（区别于生命之树的急坠金瀑）
+      treeStreams.push({
+        anchors: crownAnchors.concat(tipAnchors),
+        age: 0,
+        duration: 4.6,
+        rate: 5,
+        fallMin: 0.6,
+        fallMax: 1.2,
+        size: 7.2,
+        kind: 5.0,
+        life: 4.0,
+        colors: [0xffffff, 0x9cf0ff],
+      });
 
       if (typeof onBurst === 'function') onBurst(fwSpec);
       return;
@@ -1806,6 +1931,12 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       targetX = side * (11.5 + Math.random() * 4.0);
       targetY = 16.6 + (Math.random() - 0.5) * 0.8;
       targetZ = -31.0 + (Math.random() - 0.5) * 1.6;
+    } else if (fwSpec.style === 'china_drone_show') {
+      // 无人机编队：整棵编队树很宽，放到画面两侧居中，避开中央圣诞树
+      const side = Math.random() < 0.5 ? -1 : 1;
+      targetX = side * (8.6 + Math.random() * 2.0);
+      targetY = 16.6 + (Math.random() - 0.5) * 0.8;
+      targetZ = -30.8 + (Math.random() - 0.5) * 1.6;
     } else if (fwSpec.style === 'liuyang_blue_phoenix') {
       const side = Math.random() < 0.5 ? -1 : 1;
       targetX = side * (8.8 + Math.random() * 4.5);
@@ -1919,18 +2050,38 @@ export function buildMountainFireworks(scene, sharedUniforms, camera) {
       }
     }
 
-    // 浏阳「生命之树」翡翠鎏金垂柳光瀑流
+    // 无人机编队：按时间表逐段点亮，编队树在夜空里一段段成形
+    for (let i = droneReveals.length - 1; i >= 0; i--) {
+      const dr = droneReveals[i];
+      dr.age += dt;
+      while (dr.index < dr.items.length && dr.items[dr.index].delay <= dr.age) {
+        const it = dr.items[dr.index++];
+        tmpVel.set(0, it.rise ? it.rise : 0.1, 0);
+        spawnParticle(it.p, tmpVel, it.col, it.life, it.size, 0.9, it.rise ? 0.5 : 0.04, 1, 5.0);
+      }
+      if (dr.index >= dr.items.length && dr.age > 3.4) {
+        droneReveals.splice(i, 1);
+      }
+    }
+
+    // 浏阳「生命之树」翡翠鎏金垂柳光瀑流 / 无人机编队沉降流
     for (let i = treeStreams.length - 1; i >= 0; i--) {
       const ts = treeStreams[i];
       ts.age += dt;
-      const emitCount = Math.max(4, Math.floor(dt * 120));
+      const emitCount = Math.max(4, Math.floor(dt * (ts.rate ?? 120)));
       for (let k = 0; k < emitCount; k++) {
         const anchor = ts.anchors[Math.floor(Math.random() * ts.anchors.length)];
         const p = anchor.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
-        tmpVel.set((Math.random() - 0.5) * 1.4, -2.2 - Math.random() * 3.4, (Math.random() - 0.5) * 0.6);
-        const cHex = k % 3 === 0 ? 0x3cf29c : k % 3 === 1 ? 0xffd858 : 0x56ecff;
+        tmpVel.set((Math.random() - 0.5) * 1.4, -(ts.fallMin ?? 2.2) - Math.random() * (ts.fallMax ?? 3.4), (Math.random() - 0.5) * 0.6);
+        const cHex = ts.colors
+          ? ts.colors[k % ts.colors.length]
+          : k % 3 === 0
+            ? 0x3cf29c
+            : k % 3 === 1
+              ? 0xffd858
+              : 0x56ecff;
         tmpCol.setHex(cHex);
-        spawnParticle(p, tmpVel, tmpCol, 2.2 + Math.random() * 0.9, 10.2, 0.978, 2.2, k % 3 === 0 ? 1 : 0, 2.0);
+        spawnParticle(p, tmpVel, tmpCol, ts.life ?? 2.2 + Math.random() * 0.9, ts.size ?? 10.2, 0.978, 2.2, k % 3 === 0 ? 1 : 0, ts.kind ?? 2.0);
       }
       if (ts.age >= ts.duration) {
         treeStreams.splice(i, 1);
