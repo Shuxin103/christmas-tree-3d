@@ -578,8 +578,8 @@ export function buildBoonieBearsChase(scene) {
 
   // 全场雪地大范围自由追逐路线（穿行圣诞树前广场、左右雪人、三座童话小屋门前与树后雪岸，巧妙避开所有建筑、路灯与冰湖，绝不钻地消失！）
   const playgroundWaypoints = [
-    new THREE.Vector3(-0.8, 0.08, 6.25),   // 树前正中开阔雪地（开场即可一眼看见）
-    new THREE.Vector3(5.2,  0.08, 7.45),   // 树前右侧宽阔雪场
+    new THREE.Vector3(-0.6, 0.08, 6.85),   // 树前正中开阔雪地（巧妙绕开左前大相框，开场即可一眼看见）
+    new THREE.Vector3(5.2,  0.08, 7.55),   // 树前右侧宽阔雪场
     new THREE.Vector3(9.0,  0.08, 4.75),   // 绕过右侧路灯与迎宾雪人
     new THREE.Vector3(8.9,  0.08, 0.85),   // 右侧童话小屋前庭
     new THREE.Vector3(7.9,  0.08, -2.75),  // 右侧小屋门廊与麋鹿雪地旁

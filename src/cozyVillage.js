@@ -1085,6 +1085,220 @@ export function buildCozyVillage(scene, sharedUniforms) {
   bench.add(seat, back, benchSnow, albumGroup);
   villageGroup.add(bench);
 
+  // 7. 树前左侧红框雪地上的「平放掉落大号复古烫金相框」（支持点击上传照片，上传后默认直接大尺寸平铺展示在这里！）
+  const groundFrameGroup = new THREE.Group();
+  groundFrameGroup.position.set(-3.42, 0.11, 4.84);
+  groundFrameGroup.rotation.order = 'YXZ';
+  // 直接平放在雪地上（正面朝上 + 略微转向默认镜头方向），自然掉落感强且完全不遮挡后方长椅与凯蒂猫/库洛米！
+  groundFrameGroup.rotation.set(-Math.PI * 0.5, 0.26, 0.0);
+
+  const photoW = 2.46;
+  const photoH = 1.74;
+  const borderT = 0.15;
+  const frameW = photoW + borderT * 2;
+  const frameH = photoH + borderT * 2;
+  const frameDepth = 0.11;
+  const frameCenterY = 0;
+
+  // 复古胡桃木外框 + 鎏金内嵌细边 + 暖白卡纸衬垫
+  const frameBack = new THREE.Mesh(
+    new THREE.BoxGeometry(frameW - 0.04, frameH - 0.04, 0.05),
+    mats.wood
+  );
+  frameBack.position.set(0, frameCenterY, -0.03);
+
+  const railTop = new THREE.Mesh(new THREE.BoxGeometry(frameW, borderT, frameDepth), mats.wood);
+  railTop.position.set(0, frameCenterY + (frameH - borderT) * 0.5, 0.01);
+  const railBot = new THREE.Mesh(new THREE.BoxGeometry(frameW, borderT, frameDepth), mats.wood);
+  railBot.position.set(0, frameCenterY - (frameH - borderT) * 0.5, 0.01);
+  const railL = new THREE.Mesh(new THREE.BoxGeometry(borderT, frameH - borderT * 2, frameDepth), mats.wood);
+  railL.position.set(-(frameW - borderT) * 0.5, frameCenterY, 0.01);
+  const railR = new THREE.Mesh(new THREE.BoxGeometry(borderT, frameH - borderT * 2, frameDepth), mats.wood);
+  railR.position.set((frameW - borderT) * 0.5, frameCenterY, 0.01);
+
+  // 四条鎏金装饰内嵌边框
+  const gT = 0.038;
+  const goldTop = new THREE.Mesh(new THREE.BoxGeometry(photoW + gT * 2, gT, 0.05), mats.gold);
+  goldTop.position.set(0, frameCenterY + (photoH + gT) * 0.5, 0.058);
+  const goldBot = new THREE.Mesh(new THREE.BoxGeometry(photoW + gT * 2, gT, 0.05), mats.gold);
+  goldBot.position.set(0, frameCenterY - (photoH + gT) * 0.5, 0.058);
+  const goldL = new THREE.Mesh(new THREE.BoxGeometry(gT, photoH + gT * 2, 0.05), mats.gold);
+  goldL.position.set(-(photoW + gT) * 0.5, frameCenterY, 0.058);
+  const goldR = new THREE.Mesh(new THREE.BoxGeometry(gT, photoH + gT * 2, 0.05), mats.gold);
+  goldR.position.set((photoW + gT) * 0.5, frameCenterY, 0.058);
+
+  // 左上角圣诞冬青叶与小红浆果蝴蝶结装饰
+  const cornerHollyL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mats.holly);
+  cornerHollyL.scale.set(1.5, 0.72, 0.5);
+  cornerHollyL.position.set(-frameW * 0.44, frameCenterY + frameH * 0.45, 0.085);
+  cornerHollyL.rotation.z = 0.45;
+  const cornerHollyR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mats.holly);
+  cornerHollyR.scale.set(1.5, 0.72, 0.5);
+  cornerHollyR.position.set(-frameW * 0.34, frameCenterY + frameH * 0.48, 0.085);
+  cornerHollyR.rotation.z = -0.32;
+  const cornerBerry = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), mats.berryRed);
+  cornerBerry.position.set(-frameW * 0.39, frameCenterY + frameH * 0.46, 0.11);
+
+  // 相框顶边一串精致暖金小彩灯，夜色中一眼就能吸引视线
+  const frameBulbGeo = new THREE.SphereGeometry(0.044, 8, 8);
+  const frameBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe296 });
+  for (let bi = -4; bi <= 4; bi++) {
+    const bulb = new THREE.Mesh(frameBulbGeo, frameBulbMat);
+    bulb.position.set(bi * (frameW * 0.10), frameCenterY + frameH * 0.5 + 0.025, 0.068);
+    groundFrameGroup.add(bulb);
+  }
+
+  // 高清 1024×716 实时照片画布纹理（默认展示精美提示海报，上传照片后立刻高清呈现！）
+  const gfCanvas = document.createElement('canvas');
+  gfCanvas.width = 1024;
+  gfCanvas.height = 716;
+  const gfCtx = gfCanvas.getContext('2d');
+  const gfTexture = new THREE.CanvasTexture(gfCanvas);
+  gfTexture.colorSpace = THREE.SRGBColorSpace;
+  gfTexture.anisotropy = 4;
+
+  const drawDefaultFrameArt = (captionText = '') => {
+    const w = gfCanvas.width;
+    const h = gfCanvas.height;
+    // 典雅深酒红丝绒烫金卡面：在夜空辉光下对比度极高、绝不泛白过曝！
+    const grad = gfCtx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#5a1628');
+    grad.addColorStop(0.5, '#7c1d34');
+    grad.addColorStop(1, '#3e0e1c');
+    gfCtx.fillStyle = grad;
+    gfCtx.fillRect(0, 0, w, h);
+
+    // 精致双层香槟金装饰框线
+    gfCtx.strokeStyle = '#f2c872';
+    gfCtx.lineWidth = 8;
+    gfCtx.strokeRect(30, 30, w - 60, h - 60);
+    gfCtx.strokeStyle = 'rgba(242, 200, 114, 0.45)';
+    gfCtx.lineWidth = 3;
+    gfCtx.strokeRect(48, 48, w - 96, h - 96);
+
+    // 中央暖金相机图标
+    gfCtx.fillStyle = 'rgba(255, 224, 152, 0.14)';
+    gfCtx.beginPath();
+    gfCtx.arc(w / 2, h * 0.36, 86, 0, Math.PI * 2);
+    gfCtx.fill();
+
+    gfCtx.strokeStyle = '#ffe29c';
+    gfCtx.lineWidth = 8;
+    gfCtx.beginPath();
+    gfCtx.roundRect(w / 2 - 64, h * 0.36 - 42, 128, 86, 18);
+    gfCtx.stroke();
+    gfCtx.beginPath();
+    gfCtx.arc(w / 2, h * 0.36 + 2, 24, 0, Math.PI * 2);
+    gfCtx.stroke();
+    gfCtx.fillStyle = '#ffe29c';
+    gfCtx.beginPath();
+    gfCtx.roundRect(w / 2 - 22, h * 0.36 - 58, 44, 18, 6);
+    gfCtx.fill();
+
+    gfCtx.textAlign = 'center';
+    gfCtx.fillStyle = '#fff2d0';
+    gfCtx.font = 'bold 54px "PingFang SC","Songti SC",serif';
+    gfCtx.fillText('✦ 点击上传圣诞照片 ✦', w / 2, h * 0.63);
+
+    gfCtx.fillStyle = '#ffdba0';
+    gfCtx.font = '32px "PingFang SC","Hiragino Sans GB",sans-serif';
+    gfCtx.fillText(captionText || '上传后将直接高清展示在雪地相框里', w / 2, h * 0.74);
+
+    gfCtx.fillStyle = 'rgba(255, 226, 168, 0.85)';
+    gfCtx.font = 'italic 30px "Snell Roundhand","Georgia",serif';
+    gfCtx.fillText('Merry Christmas · Cherished Moment', w / 2, h * 0.85);
+    gfTexture.needsUpdate = true;
+  };
+  drawDefaultFrameArt();
+
+  let frameLoadSeq = 0;
+  const setGroundFramePhoto = (photoUrl, caption = '') => {
+    const seq = ++frameLoadSeq;
+    const cleanUrl = String(photoUrl || '').trim();
+    const cleanCap = String(caption || '').trim();
+    if (!cleanUrl) {
+      drawDefaultFrameArt(cleanCap);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (seq !== frameLoadSeq) return;
+      const w = gfCanvas.width;
+      const h = gfCanvas.height;
+      // 柔和奶油白底衬边 + 保持原始比例高清居中铺满（不拉伸变形！）
+      gfCtx.fillStyle = '#fff9f0';
+      gfCtx.fillRect(0, 0, w, h);
+      const pad = 18;
+      const boxW = w - pad * 2;
+      const boxH = h - pad * 2;
+      const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const boxRatio = boxW / boxH;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+      if (imgRatio > boxRatio) {
+        sw = img.naturalHeight * boxRatio;
+        sx = (img.naturalWidth - sw) * 0.5;
+      } else {
+        sh = img.naturalWidth / boxRatio;
+        sy = (img.naturalHeight - sh) * 0.5;
+      }
+      gfCtx.drawImage(img, sx, sy, sw, sh, pad, pad, boxW, boxH);
+
+      // 若用户写了配文，在照片底部优雅叠加半透明暖金字条
+      if (cleanCap) {
+        const barH = 74;
+        const barGrad = gfCtx.createLinearGradient(0, h - pad - barH, 0, h - pad);
+        barGrad.addColorStop(0, 'rgba(18, 12, 24, 0.0)');
+        barGrad.addColorStop(0.35, 'rgba(18, 12, 24, 0.58)');
+        barGrad.addColorStop(1, 'rgba(18, 12, 24, 0.78)');
+        gfCtx.fillStyle = barGrad;
+        gfCtx.fillRect(pad, h - pad - barH, boxW, barH);
+        gfCtx.fillStyle = '#fff8e8';
+        gfCtx.font = 'bold 34px "PingFang SC","Songti SC",sans-serif';
+        gfCtx.textAlign = 'center';
+        gfCtx.fillText(cleanCap, w / 2, h - pad - 20);
+      }
+      gfTexture.needsUpdate = true;
+    };
+    img.onerror = () => {
+      if (seq !== frameLoadSeq) return;
+      drawDefaultFrameArt(cleanCap);
+    };
+    img.src = cleanUrl;
+  };
+
+  // 使用 MeshBasicMaterial + 控亮色阶（亮度控制在 Bloom 阈值 0.76 以下），彻底避免辉光泛白，让上传的每一张照片色彩真实锐利清晰可见！
+  const photoPlaneMat = new THREE.MeshBasicMaterial({
+    map: gfTexture,
+    color: new THREE.Color(0xc8c2ba),
+    toneMapped: true,
+  });
+  const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(photoW, photoH), photoPlaneMat);
+  photoPlane.position.set(0, frameCenterY, 0.068);
+  photoPlane.userData.isGroundFrame = true;
+
+  // 轻柔暖光点缀木框边缘（低强度不冲淡照片本身色彩）
+  const frameLight = new THREE.PointLight(0xffd28e, 0.55, 3.6, 1.8);
+  frameLight.position.set(0, frameCenterY + 0.35, 0.95);
+
+  const frameHitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(frameW + 0.16, frameH + 0.16, 0.42),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  frameHitMesh.position.set(0, frameCenterY, 0.08);
+  frameHitMesh.userData.isGroundFrame = true;
+
+  groundFrameGroup.add(
+    frameBack, railTop, railBot, railL, railR,
+    goldTop, goldBot, goldL, goldR,
+    cornerHollyL, cornerHollyR, cornerBerry,
+    photoPlane, frameLight, frameHitMesh
+  );
+  villageGroup.add(groundFrameGroup);
+
   scene.add(villageGroup);
 
   const reindeerGroups = [sleighRig.deer, ...walkingReindeer.map((rd) => rd.group)];
@@ -1094,6 +1308,8 @@ export function buildCozyVillage(scene, sharedUniforms) {
     chimneyTips,
     sleighEnvelopeMeshes: [envHit, envBadge],
     benchAlbumMeshes: [albumHit, albumBadge],
+    groundFrameMeshes: [frameHitMesh, photoPlane],
+    setGroundFramePhoto,
     reindeerGroups,
     petReindeer,
     smokePuffs,

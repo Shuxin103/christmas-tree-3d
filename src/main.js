@@ -50,7 +50,8 @@ const IGNITION_MODES = {
 };
 
 class AnimeChristmasTreeApp {
-  constructor() {
+  constructor(onReady = null) {
+    this._onFirstFrameReady = typeof onReady === 'function' ? onReady : null;
     this.container = document.getElementById('canvas-container');
     this.clock = new THREE.Clock();
     this.audio = new ChimeAudioEngine();
@@ -73,6 +74,7 @@ class AnimeChristmasTreeApp {
     this.activeLetterScope = 'santa'; // 'santa' | 'sleigh'
     this.santaLetter = null;
     this.sleighLetter = null;
+    this.groundFrame = { photoUrl: '', caption: '' };
     this.santaDraftPhotos = [];
     this.santaDraftVideos = [];
     this.currentChallenge = null;
@@ -98,9 +100,11 @@ class AnimeChristmasTreeApp {
     this._initUI();
     this._initNotesModals();
     this._initSantaLetterModals();
+    this._initGroundFrameModal();
     this._startSequence(0);
     this._loadInitialNotes();
     this._loadSantaLetter();
+    this._loadGroundFrame();
 
     window.addEventListener('resize', () => this._onResize());
     this._animate();
@@ -120,8 +124,8 @@ class AnimeChristmasTreeApp {
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(w, h);
-    // 支持 4K / 高分屏最高 3x DPR 细腻渲染
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    // 自适应高分屏渲染倍率（上限 2x DPR，兼顾 Retina 4K 锐利画质与流畅帧率）
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.container.appendChild(this.renderer.domElement);
@@ -346,10 +350,10 @@ class AnimeChristmasTreeApp {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const pr = this.renderer.getPixelRatio();
-    // 4x MSAA + 16-bit HalfFloat 渲染缓冲：保证 4K 锐利边缘与零色阶断层的细腻星云夜空
+    // 自适应 MSAA + 16-bit HalfFloat 渲染缓冲：高分屏使用 2x MSAA 降低片元开销，普通屏使用 4x MSAA 保持锐利边缘
     const rt = new THREE.WebGLRenderTarget(Math.floor(w * pr), Math.floor(h * pr), {
       type: THREE.HalfFloatType,
-      samples: this.renderer.capabilities.isWebGL2 ? 4 : 0,
+      samples: this.renderer.capabilities.isWebGL2 ? (pr >= 2 ? 2 : 4) : 0,
     });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.setPixelRatio(pr);
@@ -405,9 +409,21 @@ class AnimeChristmasTreeApp {
     const tooltip = document.getElementById('hover-tooltip');
     let downX = 0;
     let downY = 0;
+    let isPointerDown = false;
+    let lastHoverRaycastAt = 0;
 
-    // 悬停检测：高亮树上小纸条与可爱摆件
+    // 悬停检测（节流至 ~30Hz，拖拽旋转视角或弹窗打开时跳过射线计算以显著降低 CPU 占用）
     this.renderer.domElement.addEventListener('pointermove', (e) => {
+      if (isPointerDown) return;
+      const now = performance.now();
+      if (now - lastHoverRaycastAt < 32) {
+        if (tooltip && !tooltip.classList.contains('hidden')) {
+          tooltip.style.left = `${e.clientX}px`;
+          tooltip.style.top = `${e.clientY}px`;
+        }
+        return;
+      }
+      lastHoverRaycastAt = now;
       this.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       this.pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -452,6 +468,24 @@ class AnimeChristmasTreeApp {
           this.container.classList.add('pointer-hover');
           if (tooltip) {
             tooltip.textContent = '📖 翻开长椅上的浪漫涂鸦纪念相册';
+            tooltip.style.left = `${e.clientX}px`;
+            tooltip.style.top = `${e.clientY}px`;
+            tooltip.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
+      // 0.35 检测雪地掉落大相框（点击查看或上传照片直接展示）
+      if (this.village?.groundFrameMeshes) {
+        const gfHits = this.raycaster.intersectObjects(this.village.groundFrameMeshes, false);
+        if (gfHits.length > 0) {
+          this.wishNotes.setHoveredItem(null);
+          this.container.classList.add('pointer-hover');
+          if (tooltip) {
+            tooltip.textContent = this.groundFrame?.photoUrl
+              ? '🖼️ 点击放大查看或更换雪地相框照片'
+              : '🖼️ 点击上传照片 · 直接展示在雪地大相框中';
             tooltip.style.left = `${e.clientX}px`;
             tooltip.style.top = `${e.clientY}px`;
             tooltip.classList.remove('hidden');
@@ -533,8 +567,15 @@ class AnimeChristmasTreeApp {
     });
 
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      isPointerDown = true;
       downX = e.clientX;
       downY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => {
+      isPointerDown = false;
+    });
+    window.addEventListener('pointercancel', () => {
+      isPointerDown = false;
     });
 
     this.renderer.domElement.addEventListener('pointerup', (e) => {
@@ -579,6 +620,18 @@ class AnimeChristmasTreeApp {
           this.audio.playSparkle(1318.51, 0.13, 1.05);
           this._closeModals();
           this.memoryAlbum?.open('book');
+          return;
+        }
+      }
+
+      // 0.35 点击雪地掉落大相框 -> 打开预览与上传照片弹窗
+      if (this.village?.groundFrameMeshes) {
+        const gfHits = this.raycaster.intersectObjects(this.village.groundFrameMeshes, false);
+        if (gfHits.length > 0) {
+          const pt = gfHits[0].point;
+          for (let i = 0; i < 30; i++) this._spawnTrailParticle(pt, 0.95, true, true);
+          this.audio.playSparkle(1480, 0.13, 1.08);
+          this._openGroundFrameModal();
           return;
         }
       }
@@ -1374,6 +1427,106 @@ class AnimeChristmasTreeApp {
     if (this.photoLightbox) this.photoLightbox.classList.add('hidden');
     if (this.fireworkPanel) this.fireworkPanel.classList.add('hidden');
     if (this.boonieModal) this.boonieModal.classList.add('hidden');
+    if (this.groundFrameModal) this.groundFrameModal.classList.add('hidden');
+  }
+
+  /** 初始化雪地掉落大相框弹窗（上传照片并立即在 3D 雪地大相框中默认展示） */
+  _initGroundFrameModal() {
+    this.groundFrameModal = document.getElementById('modal-ground-frame');
+    const previewImg = document.getElementById('ground-frame-preview-img');
+    const emptyEl = document.getElementById('ground-frame-empty');
+    const captionInput = document.getElementById('input-ground-frame-caption');
+    const fileInput = document.getElementById('input-ground-frame-file');
+    const statusEl = document.getElementById('ground-frame-status');
+
+    this._renderGroundFrameModal = () => {
+      const url = this.groundFrame?.photoUrl || '';
+      const cap = this.groundFrame?.caption || '';
+      if (captionInput) captionInput.value = cap;
+      if (url && previewImg && emptyEl) {
+        previewImg.src = url;
+        previewImg.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+      } else if (previewImg && emptyEl) {
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btn-ground-frame')?.addEventListener('click', () => this._openGroundFrameModal());
+    document.getElementById('btn-close-ground-frame')?.addEventListener('click', () => this._closeModals());
+    this.groundFrameModal?.addEventListener('click', (e) => {
+      if (e.target === this.groundFrameModal) this._closeModals();
+    });
+    previewImg?.addEventListener('click', () => {
+      if (this.groundFrame?.photoUrl) this._openPhotoLightbox?.(this.groundFrame.photoUrl);
+    });
+
+    document.getElementById('btn-gf-upload')?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      if (statusEl) statusEl.textContent = '正在上传并装入雪地大相框...';
+      try {
+        const up = await this.notesApi.uploadMedia(file, 'frame');
+        const cap = captionInput ? captionInput.value.trim() : (this.groundFrame?.caption || '');
+        const saved = await this.notesApi.saveGroundFrame({ photoUrl: up.url, caption: cap });
+        this.groundFrame = saved;
+        this.village?.setGroundFramePhoto?.(saved.photoUrl, saved.caption);
+        this._renderGroundFrameModal();
+        if (statusEl) statusEl.textContent = '✦ 已上传并默认展示在雪地大相框中！';
+        this._showToast('🖼️ 照片已装入雪地大相框，大家进来就能一眼看到 ✦');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err?.message || '上传失败，请重试';
+      }
+    });
+
+    document.getElementById('btn-gf-save-caption')?.addEventListener('click', async () => {
+      const cap = captionInput ? captionInput.value.trim() : '';
+      if (statusEl) statusEl.textContent = '正在保存配文...';
+      try {
+        const saved = await this.notesApi.saveGroundFrame({
+          photoUrl: this.groundFrame?.photoUrl || '',
+          caption: cap,
+        });
+        this.groundFrame = saved;
+        this.village?.setGroundFramePhoto?.(saved.photoUrl, saved.caption);
+        if (statusEl) statusEl.textContent = '✦ 配文已更新到雪地大相框！';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err?.message || '保存失败';
+      }
+    });
+
+    document.getElementById('btn-gf-clear')?.addEventListener('click', async () => {
+      if (statusEl) statusEl.textContent = '正在还原默认相框...';
+      try {
+        const saved = await this.notesApi.saveGroundFrame({ photoUrl: '', caption: '' });
+        this.groundFrame = saved;
+        this.village?.setGroundFramePhoto?.('', '');
+        this._renderGroundFrameModal();
+        if (statusEl) statusEl.textContent = '已恢复默认展示画面';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err?.message || '操作失败';
+      }
+    });
+  }
+
+  _openGroundFrameModal() {
+    this._closeModals();
+    const statusEl = document.getElementById('ground-frame-status');
+    if (statusEl) statusEl.textContent = '';
+    this._renderGroundFrameModal?.();
+    this.groundFrameModal?.classList.remove('hidden');
+  }
+
+  async _loadGroundFrame() {
+    try {
+      const frame = await this.notesApi.fetchGroundFrame();
+      this.groundFrame = frame || { photoUrl: '', caption: '' };
+      this.village?.setGroundFramePhoto?.(this.groundFrame.photoUrl, this.groundFrame.caption);
+    } catch (_) {}
   }
 
   /** 初始化圣诞老人来信、雪地浪漫信封、长椅纪念相册与照片灯箱 */
@@ -2107,7 +2260,7 @@ class AnimeChristmasTreeApp {
   _onResize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const pr = Math.min(window.devicePixelRatio || 1, 3);
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(pr);
@@ -2120,6 +2273,12 @@ class AnimeChristmasTreeApp {
   _animate() {
     requestAnimationFrame(() => this._animate());
 
+    // 标签页切到后台时自动暂停渲染与物理更新，省电降负载
+    if (document.hidden) {
+      this.clock.getDelta();
+      return;
+    }
+
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
     this.sharedUniforms.uTime.value = elapsed;
@@ -2130,9 +2289,33 @@ class AnimeChristmasTreeApp {
     this._updateEnvironmentAndCamera(dt, elapsed);
 
     this.composer.render();
+
+    if (this._onFirstFrameReady) {
+      const cb = this._onFirstFrameReady;
+      this._onFirstFrameReady = null;
+      cb();
+    }
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  new AnimeChristmasTreeApp();
-});
+let treeAppInstance = null;
+window.__mountChristmasTree = (onReady) => {
+  if (treeAppInstance) {
+    if (typeof onReady === 'function') onReady();
+    return treeAppInstance;
+  }
+  treeAppInstance = new AnimeChristmasTreeApp(onReady);
+  return treeAppInstance;
+};
+
+// 兼容无信封开场页的直接访问场景；存在 #envelope-gate 时严格等待点击后再加载启动
+const autoBootIfNoGate = () => {
+  if (!document.getElementById('envelope-gate')) {
+    window.__mountChristmasTree();
+  }
+};
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', autoBootIfNoGate);
+} else {
+  autoBootIfNoGate();
+}

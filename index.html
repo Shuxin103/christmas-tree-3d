@@ -4,9 +4,75 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>圣夜星愿 · 3D 圣诞树</title>
-  <link rel="stylesheet" href="./style.css?v=31" />
+  <link rel="stylesheet" href="./style.css?v=36" />
 </head>
-<body>
+<body class="gate-active">
+  <!-- 英文手写体圣诞信封开场与星光穿越入口（首屏秒开，点击后才按需加载 3D 圣诞树） -->
+  <section class="envelope-gate" id="envelope-gate" role="region" aria-label="Merry Christmas 信封入口">
+    <canvas class="intro-portal-canvas" id="intro-portal-canvas" aria-hidden="true"></canvas>
+    <div class="envelope-aurora" aria-hidden="true"></div>
+
+    <div class="envelope-stage" id="envelope-stage">
+      <div class="envelope-header">
+        <div class="handwritten-title" aria-label="Merry Christmas">Merry Christmas</div>
+        <div class="handwritten-title-zh">圣诞节快乐</div>
+        <svg class="handwritten-flourish" viewBox="0 0 360 28" aria-hidden="true">
+          <defs>
+            <linearGradient id="foil-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f7d388" stop-opacity="0.15" />
+              <stop offset="30%" stop-color="#ffeab6" stop-opacity="0.95" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="70%" stop-color="#f5c66b" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#f7d388" stop-opacity="0.15" />
+            </linearGradient>
+          </defs>
+          <path class="flourish-path" d="M 22 16 C 84 4, 132 24, 180 14 C 228 4, 276 24, 338 14" fill="none" stroke="url(#foil-grad)" stroke-width="2" stroke-linecap="round" />
+          <path class="flourish-star" d="M 180 4 L 182.2 11.2 L 189.5 13.5 L 182.2 15.8 L 180 23 L 177.8 15.8 L 170.5 13.5 L 177.8 11.2 Z" fill="#fff4cf" />
+        </svg>
+        <p class="handwritten-sub">A Winter Starlight Letter for You</p>
+      </div>
+
+      <button type="button" class="magic-envelope" id="magic-envelope" aria-label="点击拆开 Merry Christmas 圣诞信封进入圣诞树世界">
+        <span class="env-glow" aria-hidden="true"></span>
+        <span class="env-back" aria-hidden="true"></span>
+
+        <!-- 拆封时缓缓升起并绽放金光的英文手写贺卡 -->
+        <span class="env-letter-card" aria-hidden="true">
+          <span class="env-card-border">
+            <span class="env-card-crest">✦</span>
+            <span class="env-card-script">Merry Christmas</span>
+            <span class="env-card-zh">圣诞节快乐</span>
+            <span class="env-card-wish">May your winter night glow with starlight &amp; wonder</span>
+          </span>
+        </span>
+
+        <!-- 信封前侧折翼与底袋 -->
+        <span class="env-pocket-left" aria-hidden="true"></span>
+        <span class="env-pocket-right" aria-hidden="true"></span>
+        <span class="env-pocket-bottom" aria-hidden="true"></span>
+
+        <!-- 3D 铰接顶盖 -->
+        <span class="env-flap" aria-hidden="true"></span>
+
+        <!-- 绯红烫金火漆印章 -->
+        <span class="env-wax-seal" aria-hidden="true">
+          <span class="env-wax-ring"></span>
+          <span class="env-wax-star">✦</span>
+        </span>
+      </button>
+
+      <div class="envelope-hint" id="envelope-hint">
+        <span class="hint-dot">✦</span>
+        <span>Tap the Envelope to Enter · 点击信封穿越进入圣诞奇境</span>
+        <span class="hint-dot">✦</span>
+      </div>
+    </div>
+
+    <div class="portal-flash" id="portal-flash" aria-hidden="true"></div>
+    <div class="portal-status" id="portal-status" aria-live="polite"></div>
+    <button type="button" class="portal-retry-btn hidden" id="portal-retry-btn">重新开启信封 ✦</button>
+  </section>
+
   <div id="canvas-container"></div>
 
   <!-- 点亮进度细条 -->
@@ -47,6 +113,11 @@
       <button class="dock-btn accent" id="btn-open-album" title="翻开长椅上的浪漫涂鸦纪念相册与照片墙">
         <span class="btn-icon">📖</span>
         <span>纪念相册</span>
+      </button>
+
+      <button class="dock-btn pink-accent" id="btn-ground-frame" title="查看或上传圣诞树前雪地掉落大相框的展示照片">
+        <span class="btn-icon">🖼️</span>
+        <span>雪地相框</span>
       </button>
 
       <button type="button" class="dock-btn" id="btn-fire-mountain" title="控制远山自动烟花（Kitty/库洛米/浏阳/四尺玉/鳳凰乱舞）与冰面打铁花频率">
@@ -503,11 +574,42 @@
   <div class="screen-bullet-layer" id="screen-bullet-layer" aria-hidden="true"></div>
   <button type="button" class="clear-bullets-btn hidden" id="btn-clear-bullets" title="擦净屏幕上的圣诞猎枪弹痕">🧹 擦净弹痕</button>
 
+  <!-- 雪地掉落大相框：预览与上传照片弹窗 -->
+  <div class="modal-backdrop hidden" id="modal-ground-frame" role="dialog" aria-modal="true" aria-labelledby="ground-frame-title">
+    <div class="modal-card ground-frame-modal">
+      <button type="button" class="modal-close-btn" id="btn-close-ground-frame" aria-label="关闭相框">×</button>
+      <div class="ground-frame-badge">🖼️ 雪地展示相框</div>
+      <h2 class="ground-frame-heading" id="ground-frame-title">圣诞树前的专属照片相框</h2>
+      <p class="ground-frame-desc">上传一张你喜欢的照片，将直接高清展示在圣诞树前雪地上的大相框里，所有人进入页面都能第一眼看到它 ✦</p>
+
+      <div class="ground-frame-preview-wrap" id="ground-frame-preview-wrap">
+        <img id="ground-frame-preview-img" class="ground-frame-preview-img hidden" alt="雪地相框当前展示照片" />
+        <div id="ground-frame-empty" class="ground-frame-empty">
+          <div class="gf-empty-icon">📷</div>
+          <div>暂未上传照片 · 点击下方按钮选择照片即可立刻展示</div>
+        </div>
+      </div>
+
+      <div class="ground-frame-caption-row">
+        <input type="text" id="input-ground-frame-caption" maxlength="32" placeholder="可选：给照片写一句简短配文（如：Merry Christmas 2026）" />
+      </div>
+
+      <input type="file" id="input-ground-frame-file" accept="image/*" class="hidden" />
+      <div class="ground-frame-status" id="ground-frame-status"></div>
+
+      <div class="ground-frame-actions">
+        <button type="button" class="gf-btn primary" id="btn-gf-upload">📷 上传 / 更换照片</button>
+        <button type="button" class="gf-btn secondary" id="btn-gf-save-caption">保存配文</button>
+        <button type="button" class="gf-btn ghost" id="btn-gf-clear">清空还原</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 照片全屏放大灯箱 -->
   <div class="modal-backdrop hidden photo-lightbox" id="modal-photo-lightbox" role="dialog" aria-modal="true">
     <img id="photo-lightbox-img" alt="照片放大预览" />
   </div>
 
-  <script defer src="./app.bundle.js?v=59"></script>
+  <script defer src="./intro.js?v=64"></script>
 </body>
 </html>

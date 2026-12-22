@@ -31,10 +31,12 @@ const UPLOAD_SCOPES = {
   santa: path.join(UPLOADS_DIR, 'santa'),
   sleigh: path.join(UPLOADS_DIR, 'sleigh'),
   album: path.join(UPLOADS_DIR, 'album'),
+  frame: path.join(UPLOADS_DIR, 'frame'),
 };
 const SANTA_LETTER_FILE = path.join(DATA_DIR, 'santa-letter.json');
 const SLEIGH_LETTER_FILE = path.join(DATA_DIR, 'sleigh-letter.json');
 const ALBUM_FILE = path.join(DATA_DIR, 'memory-album.json');
+const GROUND_FRAME_FILE = path.join(DATA_DIR, 'ground-frame.json');
 
 const MAX_STORED_NOTES = 2000;   // 单文件 SQLite 最多保留 2000 份历史小纸条/许愿袜
 const MAX_RETURN_NOTES = 120;    // 前端每次拉取最新 120 份（树上挂 48 个，弹窗可翻阅 120 份）
@@ -667,7 +669,43 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // 0.2 上传照片或视频到圣诞树专属目录（/uploads/{notes,santa,sleigh,album}）
+  // 0.16 读取/保存雪地掉落大相框的展示照片配置
+  if (req.method === 'GET' && pathname === '/api/ground-frame') {
+    let frame = { photoUrl: '', caption: '', updatedAt: '' };
+    try {
+      if (fs.existsSync(GROUND_FRAME_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(GROUND_FRAME_FILE, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          frame = {
+            photoUrl: isSafeMediaUrl(parsed.photoUrl, 'frame') ? String(parsed.photoUrl).trim() : '',
+            caption: sanitizeText(parsed.caption, 40),
+            updatedAt: parsed.updatedAt || '',
+          };
+        }
+      }
+    } catch (err) {
+      console.error('[ground-frame] read failed:', err.message);
+    }
+    return sendJson(res, 200, { frame });
+  }
+  if ((req.method === 'PUT' || req.method === 'POST') && pathname === '/api/ground-frame') {
+    let body;
+    try { body = await readJsonBody(req); } catch (err) { return sendJson(res, err.status || 400, { error: err.message || '请求异常' }); }
+    try {
+      const saved = {
+        photoUrl: isSafeMediaUrl(body?.photoUrl, 'frame') ? String(body.photoUrl).trim() : '',
+        caption: sanitizeText(body?.caption, 40),
+        updatedAt: new Date().toISOString(),
+      };
+      fs.writeFileSync(GROUND_FRAME_FILE, JSON.stringify(saved, null, 2), 'utf8');
+      return sendJson(res, 200, { ok: true, frame: saved });
+    } catch (err) {
+      console.error('[ground-frame] save failed:', err);
+      return sendJson(res, 500, { error: '保存雪地相框照片失败' });
+    }
+  }
+
+  // 0.2 上传照片或视频到圣诞树专属目录（/uploads/{notes,santa,sleigh,album,frame}）
   if (req.method === 'POST' && pathname === '/api/upload') {
     const rawScope = url.searchParams.get('scope') || 'notes';
     const scope = UPLOAD_SCOPES[rawScope] ? rawScope : 'notes';
@@ -680,7 +718,7 @@ const server = http.createServer(async (req, res) => {
     if (!spec) {
       return sendJson(res, 415, { error: '暂仅支持 JPG / PNG / WebP / GIF 图片或 MP4 / WebM / MOV 视频' });
     }
-    if ((scope === 'notes' || scope === 'album') && spec.mediaType !== 'image') {
+    if ((scope === 'notes' || scope === 'album' || scope === 'frame') && spec.mediaType !== 'image') {
       return sendJson(res, 415, { error: '该区域仅支持上传照片或涂鸦图片哦' });
     }
     const maxBytes = spec.mediaType === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
@@ -706,7 +744,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 0.3 安全读取圣诞树目录下的照片与视频（支持 Range 分段流式播放）
-  const mediaMatch = /^\/api\/media\/(notes|santa|sleigh|album)\/([a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov))$/.exec(pathname);
+  const mediaMatch = /^\/api\/media\/(notes|santa|sleigh|album|frame)\/([a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov))$/.exec(pathname);
   if (req.method === 'GET' && mediaMatch) {
     const [, scope, filename, ext] = mediaMatch;
     const targetDir = UPLOAD_SCOPES[scope];

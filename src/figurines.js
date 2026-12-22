@@ -106,8 +106,26 @@ function makeGlossyMat(colorHex, emissiveHex = 0x000000, emissiveIntensity = 0.3
 function createSharedMaterials() {
   const blushTex = createAirbrushBlushTexture('#ff78a8');
   const skullTex = createKuromiSkullTexture();
+  const earPts = [
+    new THREE.Vector2(0.001, 0.25),
+    new THREE.Vector2(0.055, 0.23),
+    new THREE.Vector2(0.115, 0.14),
+    new THREE.Vector2(0.165, 0.02),
+    new THREE.Vector2(0.175, -0.05),
+  ];
+  const kittyEarGeo = new THREE.LatheGeometry(earPts, 20);
+  kittyEarGeo.scale(1.0, 1.0, 0.72);
+  const whiskerGeo = new THREE.CylinderGeometry(0.010, 0.0085, 0.155, 6);
+  whiskerGeo.rotateZ(Math.PI / 2);
+
   return {
-    unitSphere: new THREE.SphereGeometry(1, 28, 22),
+    // 共享复用几何体，大幅减少 40 个玩偶的 GPU 缓冲创建与初始化耗时
+    unitSphere: new THREE.SphereGeometry(1, 24, 18),
+    smallSphere: new THREE.SphereGeometry(1, 12, 10),
+    tinySphere: new THREE.SphereGeometry(1, 8, 8),
+    kittyEarGeo,
+    whiskerGeo,
+    hookTorus: new THREE.TorusGeometry(0.062, 0.015, 8, 16),
     whitePlush: makePlushMat(0xfffcfa, 0x665e58, 0.48, 0xffffff),
     creamPlush: makePlushMat(0xffeed8, 0x564634, 0.42, 0xfff9ee),
     kittyRed: makeGlossyMat(0xf41c3c, 0x6a0a1a, 0.46),
@@ -152,19 +170,21 @@ function addSurfaceEyes(parent, mats, faceCenter, radii, xDist, dy, eyeRadius, e
   const zSurf = cz + surfaceZ(rx, ry, rz, xDist, dy);
 
   [-1, 1].forEach((side) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius, 16, 14), eyeMat);
-    eye.scale.set(scaleX, scaleY, 0.50);
+    const eye = new THREE.Mesh(mats.smallSphere, eyeMat);
+    eye.scale.set(eyeRadius * scaleX, eyeRadius * scaleY, eyeRadius * 0.50);
     eye.position.set(cx + side * xDist, cy + dy, zSurf + 0.006);
     eye.rotation.y = side * 0.28;
     parent.add(eye);
 
     const hlScale = subtleHighlight ? 0.26 : 0.34;
-    const sp1 = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius * hlScale, 8, 8), mats.eyeHighlight);
+    const sp1 = new THREE.Mesh(mats.tinySphere, mats.eyeHighlight);
+    sp1.scale.setScalar(eyeRadius * hlScale);
     sp1.position.set(cx + side * xDist + eyeRadius * 0.22, cy + dy + eyeRadius * 0.34, zSurf + eyeRadius * 0.48);
     parent.add(sp1);
 
     if (!subtleHighlight) {
-      const sp2 = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius * 0.16, 6, 6), mats.eyeHighlight);
+      const sp2 = new THREE.Mesh(mats.tinySphere, mats.eyeHighlight);
+      sp2.scale.setScalar(eyeRadius * 0.16);
       sp2.position.set(cx + side * xDist - eyeRadius * 0.20, cy + dy - eyeRadius * 0.28, zSurf + eyeRadius * 0.48);
       parent.add(sp2);
     }
@@ -259,18 +279,9 @@ function createKittyFigurine(mats, withHook = true, variant = 'red') {
   head.position.set(...headCenter);
   g.add(head);
 
-  // 官方纯白宽底圆润三角形猫耳（无粉色内耳，自然融于头顶两侧）
-  const earPts = [
-    new THREE.Vector2(0.001, 0.25),
-    new THREE.Vector2(0.055, 0.23),
-    new THREE.Vector2(0.115, 0.14),
-    new THREE.Vector2(0.165, 0.02),
-    new THREE.Vector2(0.175, -0.05),
-  ];
-  const kittyEarGeo = new THREE.LatheGeometry(earPts, 20);
-  kittyEarGeo.scale(1.0, 1.0, 0.72);
+  // 官方纯白宽底圆润三角形猫耳（复用共享几何体）
   [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(kittyEarGeo, mats.whitePlush);
+    const ear = new THREE.Mesh(mats.kittyEarGeo, mats.whitePlush);
     ear.position.set(side * 0.295, 0.67, -0.01);
     ear.rotation.z = -side * 0.42;
     g.add(ear);
@@ -298,9 +309,7 @@ function createKittyFigurine(mats, withHook = true, variant = 'red') {
 
   addSurfaceBlush(g, mats, headCenter, [rx, ry, rz], 0.275, -0.105, 0.125);
 
-  // 两侧各三根贴合脸颊弧线自然伸出的经典黑胡须（绝不浮空！）
-  const whiskerGeo = new THREE.CylinderGeometry(0.010, 0.0085, 0.155, 6);
-  whiskerGeo.rotateZ(Math.PI / 2);
+  // 两侧各三根贴合脸颊弧线自然伸出的经典黑胡须（复用共享几何体，绝不浮空！）
   [-1, 1].forEach((side) => {
     [
       { dy: 0.005, tilt: 0.18 },
@@ -309,7 +318,7 @@ function createKittyFigurine(mats, withHook = true, variant = 'red') {
     ].forEach(({ dy, tilt }) => {
       const wx = side * 0.425;
       const wz = surfaceZ(rx, ry, rz, 0.39, dy) * 0.78;
-      const w = new THREE.Mesh(whiskerGeo, mats.whiskerDark);
+      const w = new THREE.Mesh(mats.whiskerGeo, mats.whiskerDark);
       w.position.set(wx, headCenter[1] + dy, wz);
       w.rotation.z = side * tilt;
       w.rotation.y = -side * 0.28;
@@ -942,9 +951,9 @@ function createSantaBearFigurine(mats, withHook = true) {
   return g;
 }
 
-/** 摆件顶部金色挂环 */
+/** 摆件顶部金色挂环（复用共享几何体） */
 function addGoldenHook(group, mats, yTop) {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.015, 8, 16), mats.goldTrim);
+  const ring = new THREE.Mesh(mats.hookTorus, mats.goldTrim);
   ring.position.set(0, yTop, 0);
   group.add(ring);
 }

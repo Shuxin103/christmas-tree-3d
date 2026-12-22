@@ -7,6 +7,7 @@ const LOCAL_STORAGE_KEY = 'xmas_tree_local_notes_v1';
 const LOCAL_SANTA_KEY = 'xmas_tree_santa_letter_v1';
 const LOCAL_SLEIGH_KEY = 'xmas_tree_sleigh_letter_v1';
 const LOCAL_ALBUM_KEY = 'xmas_tree_memory_album_v1';
+const LOCAL_GROUND_FRAME_KEY = 'xmas_tree_ground_frame_v1';
 
 const DEFAULT_SLEIGH_LETTER = {
   title: '雪橇旁遗落的浪漫信封',
@@ -331,7 +332,7 @@ export class NotesApiClient {
     const mime = file.type || '';
     const isImg = mime.startsWith('image/');
     const isVid = mime.startsWith('video/');
-    if ((scope === 'notes' || scope === 'album') && !isImg) {
+    if ((scope === 'notes' || scope === 'album' || scope === 'frame') && !isImg) {
       throw new Error('该区域仅支持上传图片哦');
     }
     if (!isImg && !isVid) {
@@ -502,6 +503,51 @@ export class NotesApiClient {
     }
     const saved = { ...album, updatedAt: new Date().toISOString() };
     try { localStorage.setItem(LOCAL_ALBUM_KEY, JSON.stringify(saved)); } catch (_) {}
+    return saved;
+  }
+
+  /** 读取/保存雪地掉落大相框的照片配置（上传后默认直接展示在雪地相框中） */
+  async fetchGroundFrame() {
+    if (this.remoteAvailable) {
+      try {
+        const resp = await fetch(`${API_BASE}/ground-frame`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.frame) return data.frame;
+        }
+      } catch (_) {
+        this.remoteAvailable = false;
+      }
+    }
+    try {
+      const raw = localStorage.getItem(LOCAL_GROUND_FRAME_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return { photoUrl: parsed.photoUrl || '', caption: parsed.caption || '', updatedAt: parsed.updatedAt || '' };
+        }
+      }
+    } catch (_) {}
+    return { photoUrl: '', caption: '', updatedAt: '' };
+  }
+
+  async saveGroundFrame(frame) {
+    const payload = {
+      photoUrl: frame?.photoUrl || '',
+      caption: String(frame?.caption || '').trim().slice(0, 40),
+    };
+    if (this.remoteAvailable) {
+      const resp = await fetch(`${API_BASE}/ground-frame`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || `保存雪地相框失败（${resp.status}）`);
+      return data.frame;
+    }
+    const saved = { ...payload, updatedAt: new Date().toISOString() };
+    try { localStorage.setItem(LOCAL_GROUND_FRAME_KEY, JSON.stringify(saved)); } catch (_) {}
     return saved;
   }
 
